@@ -755,7 +755,11 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
 .geo-map .mp { width: 100%; height: auto; display: block; overflow: visible; }
 
 /* plocha působnosti – jemná zlatá, ať nepřebije tmavé pozadí */
-.mp-area { fill: rgba(245, 183, 0, 0.1); }
+.mp-area { fill: rgba(245, 183, 0, 0.09); }
+/* Volně tažená smyčka kolem území – kulaté konce a mírná průsvitnost, ať působí
+   jako tah fixem, ne jako vektorový obrys. */
+.mp-outline { fill: none; stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round;
+  stroke-linejoin: round; opacity: 0.85; }
 /* sídlo */
 .mp-home-halo { fill: rgba(245, 183, 0, 0.22); }
 .mp-home-dot { fill: var(--gold); }
@@ -771,7 +775,19 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
 .mp-label-far { fill: var(--muted); opacity: 0.72; }
 /* ručně psaná poznámka se šipkou k sídlu */
 .mp-note-text { font-family: "Caveat", var(--font-body); font-size: 23px; fill: var(--gold); }
-.mp-arrow, .mp-arrow-head { fill: none; stroke: var(--gold); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mp-arrow, .mp-arrow-head { fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Šipka se dokresluje, jakmile mapa najede do záběru. Třídu nasazuje main.js na
+   obalový <div>, ne na SVG skupinu – IntersectionObserver na prvcích uvnitř SVG
+   nereaguje. pathLength="1" dovoluje řídit dash bez znalosti délky křivky. */
+.mp-note .mp-arrow, .mp-note .mp-arrow-head { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mp-note .mp-note-text { opacity: 0; }
+.is-drawn .mp-note-text { opacity: 1; transition: opacity 420ms ease-out; }
+.is-drawn .mp-arrow { stroke-dashoffset: 0; transition: stroke-dashoffset 1100ms cubic-bezier(0.4, 0, 0.2, 1) 320ms; }
+.is-drawn .mp-arrow-head { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms ease-out 1380ms; }
+@media (prefers-reduced-motion: reduce) {
+  .mp-note .mp-arrow, .mp-note .mp-arrow-head { stroke-dasharray: none; stroke-dashoffset: 0; }
+  .mp-note .mp-note-text { opacity: 1; }
+}
 /* měřítko a severka */
 .mp-scale path, .mp-north path { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .mp-scale text, .mp-north text { font-family: var(--font-body); font-size: 11px; fill: var(--muted); }
@@ -793,4 +809,5 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
   .mp-home-halo { r: 13; }
   .mp-home-dot { r: 6; }
   .mp-arrow, .mp-arrow-head { stroke-width: 2.4; }
+  .mp-outline { stroke-width: 3; }
 }

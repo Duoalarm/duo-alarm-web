@@ -328,6 +328,23 @@
     mark();
   })();
 
+  /* ---- Mapa působnosti: šipka k sídlu se dokreslí, až mapa najede do záběru ---- */
+  var drawEls = document.querySelectorAll("[data-draw]");
+  if (drawEls.length) {
+    if (reduce || !("IntersectionObserver" in window)) {
+      drawEls.forEach(function (el) { el.classList.add("is-drawn"); });
+    } else {
+      var dio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-drawn");
+          dio.unobserve(entry.target);
+        });
+      }, { threshold: 0.35 });
+      drawEls.forEach(function (el) { dio.observe(el); });
+    }
+  }
+
   /* ---- Footer year ---- */
   var y = document.querySelector("[data-year]"); if (y) y.textContent = new Date().getFullYear();
 })();

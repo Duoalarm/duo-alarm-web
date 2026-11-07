@@ -1056,7 +1056,7 @@ const GEO_CONTEXT = [ // jen pro orientaci, mimo běžnou působnost
 ];
 
 function geoMap() {
-  const all = GEO_SERVED.concat(GEO_CONTEXT);
+  let all = GEO_SERVED.concat(GEO_CONTEXT);
   const lat0 = (Math.max(...all.map(t => t[1])) + Math.min(...all.map(t => t[1]))) / 2;
   const kx = Math.cos(lat0 * Math.PI / 180);
   const K = 420; // px na stupeň zeměpisné šířky
@@ -1088,11 +1088,69 @@ function geoMap() {
   const h = hull(servedRaw);
   const cx = h.reduce((s, p) => s + p[0], 0) / h.length;
   const cy = h.reduce((s, p) => s + p[1], 0) / h.length;
-  const GROW = 30;
-  const curve = chaikin(h.map(([x, y]) => {
+  const GROW = 34;
+  const grown = h.map(([x, y]) => {
     const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
     return [x + dx / d * GROW, y + dy / d * GROW];
-  }), 4);
+  });
+
+  // Ruční smyčka kolem území: obal převzorkujeme po úhlu, poloměr rozkmitáme součtem
+  // několika sinusovek (pevné fáze, takže výsledek je pokaždé stejný) a vyhladíme.
+  // Tím vznikne volná čára jako od fixu, ne geometrický mnohoúhelník.
+  const SEG = 72;
+  const rayHit = ang => {
+    const dx = Math.cos(ang), dy = Math.sin(ang);
+    let best = 0;
+    for (let i = 0; i < grown.length; i++) {
+      const a = grown[i], b = grown[(i + 1) % grown.length];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const t = ((a[0] - cx) * ey - (a[1] - cy) * ex) / den;
+      const u = ((a[0] - cx) * dy - (a[1] - cy) * dx) / den;
+      if (t > 0 && u >= 0 && u <= 1) best = Math.max(best, t);
+    }
+    return best;
+  };
+  const wobble = a => 1 + 0.030 * Math.sin(3 * a + 0.7) + 0.020 * Math.sin(5 * a + 2.1)
+                        + 0.013 * Math.sin(8 * a + 4.3) + 0.008 * Math.sin(13 * a + 1.2);
+  // Obal je mnohoúhelník, takže holý poloměr dává hranaté boky. Klouzavý průměr
+  // po úhlu jeho rohy zakulatí a vznikne oblý tvar jako ve vzoru.
+  const rRaw = Array.from({ length: SEG }, (_, i) => rayHit(i / SEG * Math.PI * 2));
+  const WIN = 7;
+  const rSmooth = rRaw.map((_, i) => {
+    let sum = 0;
+    for (let k = -WIN; k <= WIN; k++) sum += rRaw[(i + k + SEG * 2) % SEG];
+    return sum / (WIN * 2 + 1);
+  });
+  let loop = chaikin(rSmooth.map((r, i) => {
+    const a = i / SEG * Math.PI * 2;
+    const rr = r * wobble(a);
+    return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
+  }), 3);
+  // Vyhlazení smyčku stáhne dovnitř, takže krajní města můžou vypadnout ven.
+  // Roztahujeme ji od těžiště, dokud všechna obsluhovaná města neleží uvnitř
+  // i s rezervou – obsluhované město nesmí skončit za čárou.
+  const inside = (pt, poly) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) c = !c;
+    }
+    return c;
+  };
+  const MARGIN = 12;
+  const outside = () => servedRaw.some(([x, y]) => {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
+    return !inside([x + dx / d * MARGIN, y + dy / d * MARGIN], loop);
+  });
+  for (let guard = 0; guard < 40 && outside(); guard++) {
+    loop = loop.map(([x, y]) => [cx + (x - cx) * 1.015, cy + (y - cy) * 1.015]);
+  }
+  // Město mimo působnost, které roztažená smyčka pohltila, by vypadalo jako obsluhované.
+  // Takové z mapy vypouštíme – jako orientační bod stejně přestalo dávat smysl.
+  all = GEO_SERVED.concat(GEO_CONTEXT.filter(t => !inside(raw(t), loop)));
+  const curve = loop; // vstup pro výpočet hranic plátna
 
   // Rozmístění popisků: pro každé město zkusíme pozice kolem bodu a vezmeme první,
   // která se nekryje s už umístěným popiskem ani s cizím bodem.
@@ -1154,7 +1212,10 @@ function geoMap() {
   const W = Math.round(maxX - minX), H = Math.round(maxY - minY), H2 = H + BOTTOM;
   const sx = v => +(v - minX).toFixed(1), sy = v => +(v - minY).toFixed(1);
 
-  const area = "M" + curve.map(p => sx(p[0]) + "," + sy(p[1])).join("L") + "Z";
+  const pt = p => sx(p[0]) + "," + sy(p[1]);
+  const areaFill = "M" + loop.map(pt).join("L") + "Z";
+  // tah pokračuje kousek za začátek, aby se čára přes sebe přetáhla jako u ruční kresby
+  const areaLine = "M" + loop.concat(loop.slice(0, Math.round(loop.length * 0.07))).map(pt).join("L");
   const dots = all.map(t => {
     const [x, y] = raw(t);
     const served = GEO_SERVED.indexOf(t) >= 0;
@@ -1186,12 +1247,13 @@ function geoMap() {
   return '<svg class="mp" viewBox="0 0 ' + W + " " + H2 + '" role="img" aria-labelledby="mapT mapD">\n' +
 '        <title id="mapT">Kde Duo alarm pracuje</title>\n' +
 '        <desc id="mapD">Sídlo v Hradci Králové, běžná působnost Královéhradecký a Liberecký kraj.</desc>\n' +
-'        <path class="mp-area" d="' + area + '"/>\n' + dots + "\n" +
+'        <path class="mp-area" d="' + areaFill + '"/>' + "\n" +
+'        <path class="mp-outline" d="' + areaLine + '" pathLength="1"/>\n' + dots + "\n" +
 '        <g class="mp-labels-d">\n' + textsOf(laidD) + "\n        </g>\n" +
 '        <g class="mp-labels-m">\n' + textsOf(laidM) + "\n        </g>\n" +
 '        <g class="mp-note">\n' +
-'          <path class="mp-arrow" d="M' + P0[0] + "," + P0[1] + " C" + P1[0] + "," + P1[1] + " " + P2[0] + "," + P2[1] + " " + P3[0].toFixed(1) + "," + P3[1].toFixed(1) + '"/>\n' +
-'          <path class="mp-arrow-head" d="M' + head[0][0].toFixed(1) + "," + head[0][1].toFixed(1) + " L" + e[0].toFixed(1) + "," + e[1].toFixed(1) + " L" + head[1][0].toFixed(1) + "," + head[1][1].toFixed(1) + '"/>\n' +
+'          <path class="mp-arrow" d="M' + P0[0] + "," + P0[1] + " C" + P1[0] + "," + P1[1] + " " + P2[0] + "," + P2[1] + " " + P3[0].toFixed(1) + "," + P3[1].toFixed(1) + '" pathLength="1"/>\n' +
+'          <path class="mp-arrow-head" d="M' + head[0][0].toFixed(1) + "," + head[0][1].toFixed(1) + " L" + e[0].toFixed(1) + "," + e[1].toFixed(1) + " L" + head[1][0].toFixed(1) + "," + head[1][1].toFixed(1) + '" pathLength="1"/>\n' +
 '          <text class="mp-note-text" x="20" y="' + (H2 - 34) + '">tady nás najdete</text>\n' +
 '        </g>\n' +
 '        <g class="mp-scale">\n' +
@@ -1238,7 +1300,7 @@ pages.push({
         <p class="geo-addr">Komenského 264/5, 500 03 Hradec Králové</p>
         <a class="btn btn-gold" href="kontakt#poptavka" style="margin-top:1.6rem">Ozvěte se nám ${I.arrow}</a>
       </div>
-      <div class="geo-map" data-reveal="100">${geoMap()}</div>
+      <div class="geo-map" data-reveal="100" data-draw>${geoMap()}</div>
     </div>
   </div>
 </section>
