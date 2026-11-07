@@ -755,14 +755,17 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
 .geo-map .mp { width: 100%; height: auto; display: block; overflow: visible; }
 
 /* plocha působnosti – jemná zlatá, ať nepřebije tmavé pozadí */
-.mp-area { fill: rgba(245, 183, 0, 0.07); stroke: var(--gold); stroke-width: 1.6; stroke-linejoin: round; }
+.mp-area { fill: rgba(245, 183, 0, 0.1); }
 /* sídlo */
 .mp-home-halo { fill: rgba(245, 183, 0, 0.22); }
 .mp-home-dot { fill: var(--gold); }
 /* města v působnosti vs. mimo ni */
 .mp-dot { fill: var(--text-2); }
 .mp-dot-far { fill: none; stroke: var(--muted); stroke-width: 1.1; }
+.mp-labels-m { display: none; }
 .mp-label, .mp-label-home, .mp-label-far { font-family: var(--font-body); font-size: 11.5px; }
+.mp-labels-m .mp-label, .mp-labels-m .mp-label-far { font-size: 19px; }
+.mp-labels-m .mp-label-home { font-size: 23px; }
 .mp-label { fill: var(--text-2); }
 .mp-label-home { fill: var(--text); font-family: var(--font-head); font-weight: 700; font-size: 14px; }
 .mp-label-far { fill: var(--muted); opacity: 0.72; }
@@ -781,14 +784,13 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
 /* Na telefonu se mapa zmenší natolik, že by názvy měst vyšly pod 5 px. Body i tvar
    území nesou informaci dál, takže zůstane jen sídlo, poznámka a měřítko — zvětšené. */
 @media (max-width: 700px) {
-  .mp-label, .mp-label-far { display: none; }
-  .mp-label-home { font-size: 26px; }
-  .mp-note-text { font-size: 40px; }
-  .mp-scale text, .mp-north text { font-size: 19px; }
-  .mp-area { stroke-width: 2.6; }
-  .mp-dot { r: 4.5; }
-  .mp-dot-far { r: 3.6; stroke-width: 1.8; }
-  .mp-home-halo { r: 14; }
-  .mp-home-dot { r: 6.5; }
-  .mp-arrow, .mp-arrow-head { stroke-width: 2.6; }
+  .mp-labels-d { display: none; }
+  .mp-labels-m { display: block; }
+  .mp-note-text { font-size: 34px; }
+  .mp-scale text, .mp-north text { font-size: 17px; }
+  .mp-dot { r: 4.2; }
+  .mp-dot-far { r: 3.4; stroke-width: 1.6; }
+  .mp-home-halo { r: 13; }
+  .mp-home-dot { r: 6; }
+  .mp-arrow, .mp-arrow-head { stroke-width: 2.4; }
 }

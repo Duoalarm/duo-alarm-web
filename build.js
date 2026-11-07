@@ -1048,6 +1048,8 @@ const GEO_SERVED = [
   ["Nový Bor", 50.7575, 14.5558], ["Jilemnice", 50.6083, 15.5064],
   ["Frýdlant", 50.9211, 15.0797], ["Tanvald", 50.7369, 15.3061],
 ];
+// Na telefonu se vejde jen část názvů – tahle města zůstanou, ostatní mají jen bod.
+const GEO_MOBILE = ["Liberec", "Česká Lípa", "Turnov", "Semily", "Trutnov", "Jičín", "Náchod", "Rychnov n. Kn."];
 const GEO_CONTEXT = [ // jen pro orientaci, mimo běžnou působnost
   ["Pardubice", 50.0343, 15.7812], ["Mladá Boleslav", 50.4114, 14.9033],
   ["Poděbrady", 50.1425, 15.1189], ["Ústí nad Orlicí", 49.9739, 16.3936],
@@ -1092,63 +1094,81 @@ function geoMap() {
     return [x + dx / d * GROW, y + dy / d * GROW];
   }), 4);
 
-  const CHAR = 5.5;
   // Rozmístění popisků: pro každé město zkusíme pozice kolem bodu a vezmeme první,
-  // která se nekryje s už umístěným popiskem ani s cizím bodem. Bez toho se názvy
-  // v okolí Jičína a Jaroměře překrývají.
-  const CAND = [
-    [9, 4, "start"], [-9, 4, "end"],
-    [8, -9, "start"], [-8, -9, "end"],
-    [8, 16, "start"], [-8, 16, "end"],
-    [0, -11, "middle"], [0, 18, "middle"],
-  ];
-  const boxOf = (x, y, dx, dy, anchor, w) => {
-    const x0 = anchor === "start" ? x + dx : anchor === "end" ? x + dx - w : x + dx - w / 2;
-    return { x0: x0 - 2, x1: x0 + w + 2, y0: y + dy - 9, y1: y + dy + 3 };
-  };
-  const hits = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-  const rank = t => t[3] === "home" ? 2 : GEO_SERVED.indexOf(t) >= 0 ? 1 : 0;
-  const placed = [], laid = [];
-  for (const t of all.slice().sort((a, b) => rank(b) - rank(a))) {
-    const [x, y] = raw(t);
-    const home = t[3] === "home";
-    const w = t[0].length * (home ? CHAR * 1.22 : CHAR);
-    let pick = CAND[0], free = false;
-    for (const c of CAND) {
-      const b = boxOf(x, y, c[0], c[1], c[2], w);
-      const clashLabel = placed.some(q => hits(b, q));
-      const clashDot = all.some(o => {
-        if (o === t) return false;
-        const [ox, oy] = raw(o);
-        return ox > b.x0 - 3 && ox < b.x1 + 3 && oy > b.y0 - 3 && oy < b.y1 + 3;
-      });
-      if (!clashLabel && !clashDot) { pick = c; free = true; break; }
+  // která se nekryje s už umístěným popiskem ani s cizím bodem.
+  const place = (towns, fontPx) => {
+    const CHAR = fontPx * 0.478;
+    const CAND = [
+      [9, fontPx * 0.35, "start"], [-9, fontPx * 0.35, "end"],
+      [8, -fontPx * 0.78, "start"], [-8, -fontPx * 0.78, "end"],
+      [8, fontPx * 1.39, "start"], [-8, fontPx * 1.39, "end"],
+      [0, -fontPx * 0.96, "middle"], [0, fontPx * 1.57, "middle"],
+    ];
+    const boxOf = (x, y, dx, dy, anchor, w) => {
+      const x0 = anchor === "start" ? x + dx : anchor === "end" ? x + dx - w : x + dx - w / 2;
+      return { x0: x0 - 2, x1: x0 + w + 2, y0: y + dy - fontPx * 0.78, y1: y + dy + fontPx * 0.26 };
+    };
+    const hits = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    const rank = t => t[3] === "home" ? 2 : GEO_SERVED.indexOf(t) >= 0 ? 1 : 0;
+    const placed = [], out = [];
+    for (const t of towns.slice().sort((a, b) => rank(b) - rank(a))) {
+      const [x, y] = raw(t);
+      const home = t[3] === "home";
+      const w = t[0].length * CHAR * (home ? 1.22 : 1);
+      let pick = CAND[0];
+      for (const c of CAND) {
+        const b = boxOf(x, y, c[0], c[1], c[2], w);
+        const clashLabel = placed.some(q => hits(b, q));
+        const clashDot = all.some(o => {
+          if (o === t) return false;
+          const [ox, oy] = raw(o);
+          return ox > b.x0 - 3 && ox < b.x1 + 3 && oy > b.y0 - 3 && oy < b.y1 + 3;
+        });
+        if (!clashLabel && !clashDot) { pick = c; break; }
+      }
+      const b = boxOf(x, y, pick[0], pick[1], pick[2], w);
+      placed.push(b);
+      out.push({ t, x, y, dx: pick[0], dy: pick[1], anchor: pick[2], box: b,
+                 served: GEO_SERVED.indexOf(t) >= 0, home });
     }
-    const b = boxOf(x, y, pick[0], pick[1], pick[2], w);
-    placed.push(b);
-    laid.push({ t, x, y, w, dx: pick[0], dy: pick[1], anchor: pick[2], box: b, free,
-                served: GEO_SERVED.indexOf(t) >= 0, home });
-  }
+    return out;
+  };
 
-  const xs = curve.map(p => p[0]).concat(laid.map(l => l.box.x0), laid.map(l => l.box.x1));
-  const ys = curve.map(p => p[1]).concat(laid.map(l => l.box.y0), laid.map(l => l.box.y1));
-  const PAD = 16, BOTTOM = 34;
+  // Dvě sady popisků. Na telefonu je mapa ~340 px široká, takže písmo z desktopu
+  // by vyšlo pod 5 px; mobilní sada má méně měst a větší písmo a je rozmístěná
+  // zvlášť, aby i ve větší velikosti nic nekolidovalo. Přepíná se v CSS.
+  const FS_D = 11.5, FS_M = 19;
+  const laidD = place(all, FS_D);
+  const laidM = place(GEO_SERVED.filter(t => t[3] === "home" || GEO_MOBILE.indexOf(t[0]) >= 0), FS_M);
+
+  const dotsAll = all.map(raw);
+  const xs = curve.map(p => p[0]).concat(
+    laidD.map(l => l.box.x0), laidD.map(l => l.box.x1),
+    laidM.map(l => l.box.x0), laidM.map(l => l.box.x1), dotsAll.map(p => p[0]));
+  const ys = curve.map(p => p[1]).concat(
+    laidD.map(l => l.box.y0), laidD.map(l => l.box.y1),
+    laidM.map(l => l.box.y0), laidM.map(l => l.box.y1), dotsAll.map(p => p[1]));
+  const PAD = 16, BOTTOM = 56;
   const minX = Math.min(...xs) - PAD, maxX = Math.max(...xs) + PAD;
   const minY = Math.min(...ys) - PAD, maxY = Math.max(...ys) + PAD;
   const W = Math.round(maxX - minX), H = Math.round(maxY - minY), H2 = H + BOTTOM;
   const sx = v => +(v - minX).toFixed(1), sy = v => +(v - minY).toFixed(1);
 
   const area = "M" + curve.map(p => sx(p[0]) + "," + sy(p[1])).join("L") + "Z";
-  const dots = laid.map(l => l.home
-    ? '        <circle class="mp-home-halo" cx="' + sx(l.x) + '" cy="' + sy(l.y) + '" r="9"/>\n        <circle class="mp-home-dot" cx="' + sx(l.x) + '" cy="' + sy(l.y) + '" r="4"/>'
-    : '        <circle class="' + (l.served ? "mp-dot" : "mp-dot-far") + '" cx="' + sx(l.x) + '" cy="' + sy(l.y) + '" r="' + (l.served ? 2.9 : 2.3) + '"/>').join("\n");
-  const texts = laid.map(l =>
-    '        <text class="' + (l.home ? "mp-label-home" : l.served ? "mp-label" : "mp-label-far") + '" x="' + (sx(l.x) + l.dx) + '" y="' + (sy(l.y) + l.dy) + '" text-anchor="' + l.anchor + '">' + l.t[0] + "</text>").join("\n");
+  const dots = all.map(t => {
+    const [x, y] = raw(t);
+    const served = GEO_SERVED.indexOf(t) >= 0;
+    return t[3] === "home"
+      ? '        <circle class="mp-home-halo" cx="' + sx(x) + '" cy="' + sy(y) + '" r="9"/>\n        <circle class="mp-home-dot" cx="' + sx(x) + '" cy="' + sy(y) + '" r="4"/>'
+      : '        <circle class="' + (served ? "mp-dot" : "mp-dot-far") + '" cx="' + sx(x) + '" cy="' + sy(y) + '" r="' + (served ? 2.9 : 2.3) + '"/>';
+  }).join("\n");
+  const textsOf = (laid, cls) => laid.map(l =>
+    '          <text class="' + (l.home ? "mp-label-home" : l.served ? "mp-label" : "mp-label-far") + '" x="' + (sx(l.x) + l.dx) + '" y="' + (sy(l.y) + l.dy) + '" text-anchor="' + l.anchor + '">' + l.t[0] + "</text>").join("\n");
 
   // ručně psaná poznámka se zahnutou šipkou k sídlu
-  const hk = laid.find(l => l.home);
+  const hk = laidD.find(l => l.home);
   const hx = sx(hk.x), hy = sy(hk.y);
-  const P0 = [158, H2 - 20], P1 = [232, H2 - 44], P2 = [300, H2 - 112], P3 = [hx - 11, hy + 15];
+  const P0 = [158, H2 - 42], P1 = [232, H2 - 66], P2 = [300, H2 - 134], P3 = [hx - 11, hy + 15];
   const bez = t => {
     const u = 1 - t;
     return [u*u*u*P0[0] + 3*u*u*t*P1[0] + 3*u*t*t*P2[0] + t*t*t*P3[0],
@@ -1157,20 +1177,26 @@ function geoMap() {
   const e = bez(1), e2 = bez(0.97);
   const ang = Math.atan2(e[1] - e2[1], e[0] - e2[0]);
   const head = [0.55, -0.55].map(a => [e[0] - 9 * Math.cos(ang + a), e[1] - 9 * Math.sin(ang + a)]);
+
+  // Měřítko: popisek je nad ryskou a zarovnaný na její střed, takže při zvětšení
+  // písma na mobilu roste symetricky a nevyjede z plátna.
   const scaleKm = 25, scaleW = +(scaleKm * K / 111.32).toFixed(1);
+  const sX = W - 24 - scaleW, sY = H2 - 20;
 
   return '<svg class="mp" viewBox="0 0 ' + W + " " + H2 + '" role="img" aria-labelledby="mapT mapD">\n' +
 '        <title id="mapT">Kde Duo alarm pracuje</title>\n' +
 '        <desc id="mapD">Sídlo v Hradci Králové, běžná působnost Královéhradecký a Liberecký kraj.</desc>\n' +
-'        <path class="mp-area" d="' + area + '"/>\n' + dots + "\n" + texts + "\n" +
+'        <path class="mp-area" d="' + area + '"/>\n' + dots + "\n" +
+'        <g class="mp-labels-d">\n' + textsOf(laidD) + "\n        </g>\n" +
+'        <g class="mp-labels-m">\n' + textsOf(laidM) + "\n        </g>\n" +
 '        <g class="mp-note">\n' +
 '          <path class="mp-arrow" d="M' + P0[0] + "," + P0[1] + " C" + P1[0] + "," + P1[1] + " " + P2[0] + "," + P2[1] + " " + P3[0].toFixed(1) + "," + P3[1].toFixed(1) + '"/>\n' +
 '          <path class="mp-arrow-head" d="M' + head[0][0].toFixed(1) + "," + head[0][1].toFixed(1) + " L" + e[0].toFixed(1) + "," + e[1].toFixed(1) + " L" + head[1][0].toFixed(1) + "," + head[1][1].toFixed(1) + '"/>\n' +
-'          <text class="mp-note-text" x="20" y="' + (H2 - 13) + '">tady nás najdete</text>\n' +
+'          <text class="mp-note-text" x="20" y="' + (H2 - 34) + '">tady nás najdete</text>\n' +
 '        </g>\n' +
 '        <g class="mp-scale">\n' +
-'          <path d="M' + (W - 118) + "," + (H2 - 16) + " v7 M" + (W - 118) + "," + (H2 - 12.5) + " h" + scaleW + " M" + (W - 118 + scaleW) + "," + (H2 - 16) + ' v7"/>\n' +
-'          <text x="' + (W - 118 + scaleW + 7) + '" y="' + (H2 - 9) + '">' + scaleKm + ' km</text>\n' +
+'          <text x="' + (sX + scaleW / 2) + '" y="' + (sY - 7) + '" text-anchor="middle">' + scaleKm + ' km</text>\n' +
+'          <path d="M' + sX + "," + (sY - 3.5) + " v7 M" + sX + "," + sY + " h" + scaleW + " M" + (sX + scaleW) + "," + (sY - 3.5) + ' v7"/>\n' +
 '        </g>\n' +
 '        <g class="mp-north">\n' +
 '          <path d="M' + (W - 26) + ",34 v-20 M" + (W - 31) + ",19 l5,-5 l5,5" + '"/>\n' +
