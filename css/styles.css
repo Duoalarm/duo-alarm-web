@@ -755,11 +755,7 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
 .geo-map .mp { width: 100%; height: auto; display: block; overflow: visible; }
 
 /* plocha působnosti – jemná zlatá, ať nepřebije tmavé pozadí */
-.mp-area { fill: rgba(245, 183, 0, 0.09); }
-/* Volně tažená smyčka kolem území – kulaté konce a mírná průsvitnost, ať působí
-   jako tah fixem, ne jako vektorový obrys. */
-.mp-outline { fill: none; stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round;
-  stroke-linejoin: round; opacity: 0.85; }
+
 /* sídlo */
 .mp-home-halo { fill: rgba(245, 183, 0, 0.22); }
 .mp-home-dot { fill: var(--gold); }
@@ -809,5 +805,4 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
   .mp-home-halo { r: 13; }
   .mp-home-dot { r: 6; }
   .mp-arrow, .mp-arrow-head { stroke-width: 2.4; }
-  .mp-outline { stroke-width: 3; }
 }

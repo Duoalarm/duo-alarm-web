@@ -1056,101 +1056,11 @@ const GEO_CONTEXT = [ // jen pro orientaci, mimo běžnou působnost
 ];
 
 function geoMap() {
-  let all = GEO_SERVED.concat(GEO_CONTEXT);
+  const all = GEO_SERVED.concat(GEO_CONTEXT);
   const lat0 = (Math.max(...all.map(t => t[1])) + Math.min(...all.map(t => t[1]))) / 2;
   const kx = Math.cos(lat0 * Math.PI / 180);
   const K = 420; // px na stupeň zeměpisné šířky
   const raw = t => [t[2] * kx * K, -t[1] * K];
-
-  const hull = points => {
-    const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const cross = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
-    const lo = [], up = [];
-    for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length-2], lo[lo.length-1], q) <= 0) lo.pop(); lo.push(q); }
-    for (const q of [...p].reverse()) { while (up.length >= 2 && cross(up[up.length-2], up[up.length-1], q) <= 0) up.pop(); up.push(q); }
-    return lo.slice(0, -1).concat(up.slice(0, -1));
-  };
-  // Chaikin vyhladí obal bez přestřelení (Catmull-Rom by vyjel mimo plátno)
-  const chaikin = (p, iter) => {
-    for (let k = 0; k < iter; k++) {
-      const out = [];
-      for (let i = 0; i < p.length; i++) {
-        const a = p[i], b = p[(i + 1) % p.length];
-        out.push([a[0]*0.75 + b[0]*0.25, a[1]*0.75 + b[1]*0.25]);
-        out.push([a[0]*0.25 + b[0]*0.75, a[1]*0.25 + b[1]*0.75]);
-      }
-      p = out;
-    }
-    return p;
-  };
-
-  const servedRaw = GEO_SERVED.map(raw);
-  const h = hull(servedRaw);
-  const cx = h.reduce((s, p) => s + p[0], 0) / h.length;
-  const cy = h.reduce((s, p) => s + p[1], 0) / h.length;
-  const GROW = 34;
-  const grown = h.map(([x, y]) => {
-    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
-    return [x + dx / d * GROW, y + dy / d * GROW];
-  });
-
-  // Ruční smyčka kolem území: obal převzorkujeme po úhlu, poloměr rozkmitáme součtem
-  // několika sinusovek (pevné fáze, takže výsledek je pokaždé stejný) a vyhladíme.
-  // Tím vznikne volná čára jako od fixu, ne geometrický mnohoúhelník.
-  const SEG = 72;
-  const rayHit = ang => {
-    const dx = Math.cos(ang), dy = Math.sin(ang);
-    let best = 0;
-    for (let i = 0; i < grown.length; i++) {
-      const a = grown[i], b = grown[(i + 1) % grown.length];
-      const ex = b[0] - a[0], ey = b[1] - a[1];
-      const den = dx * ey - dy * ex;
-      if (Math.abs(den) < 1e-9) continue;
-      const t = ((a[0] - cx) * ey - (a[1] - cy) * ex) / den;
-      const u = ((a[0] - cx) * dy - (a[1] - cy) * dx) / den;
-      if (t > 0 && u >= 0 && u <= 1) best = Math.max(best, t);
-    }
-    return best;
-  };
-  const wobble = a => 1 + 0.030 * Math.sin(3 * a + 0.7) + 0.020 * Math.sin(5 * a + 2.1)
-                        + 0.013 * Math.sin(8 * a + 4.3) + 0.008 * Math.sin(13 * a + 1.2);
-  // Obal je mnohoúhelník, takže holý poloměr dává hranaté boky. Klouzavý průměr
-  // po úhlu jeho rohy zakulatí a vznikne oblý tvar jako ve vzoru.
-  const rRaw = Array.from({ length: SEG }, (_, i) => rayHit(i / SEG * Math.PI * 2));
-  const WIN = 7;
-  const rSmooth = rRaw.map((_, i) => {
-    let sum = 0;
-    for (let k = -WIN; k <= WIN; k++) sum += rRaw[(i + k + SEG * 2) % SEG];
-    return sum / (WIN * 2 + 1);
-  });
-  let loop = chaikin(rSmooth.map((r, i) => {
-    const a = i / SEG * Math.PI * 2;
-    const rr = r * wobble(a);
-    return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
-  }), 3);
-  // Vyhlazení smyčku stáhne dovnitř, takže krajní města můžou vypadnout ven.
-  // Roztahujeme ji od těžiště, dokud všechna obsluhovaná města neleží uvnitř
-  // i s rezervou – obsluhované město nesmí skončit za čárou.
-  const inside = (pt, poly) => {
-    let c = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const [xi, yi] = poly[i], [xj, yj] = poly[j];
-      if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) c = !c;
-    }
-    return c;
-  };
-  const MARGIN = 12;
-  const outside = () => servedRaw.some(([x, y]) => {
-    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1;
-    return !inside([x + dx / d * MARGIN, y + dy / d * MARGIN], loop);
-  });
-  for (let guard = 0; guard < 40 && outside(); guard++) {
-    loop = loop.map(([x, y]) => [cx + (x - cx) * 1.015, cy + (y - cy) * 1.015]);
-  }
-  // Město mimo působnost, které roztažená smyčka pohltila, by vypadalo jako obsluhované.
-  // Takové z mapy vypouštíme – jako orientační bod stejně přestalo dávat smysl.
-  all = GEO_SERVED.concat(GEO_CONTEXT.filter(t => !inside(raw(t), loop)));
-  const curve = loop; // vstup pro výpočet hranic plátna
 
   // Rozmístění popisků: pro každé město zkusíme pozice kolem bodu a vezmeme první,
   // která se nekryje s už umístěným popiskem ani s cizím bodem.
@@ -1200,22 +1110,18 @@ function geoMap() {
   const laidM = place(GEO_SERVED.filter(t => t[3] === "home" || GEO_MOBILE.indexOf(t[0]) >= 0), FS_M);
 
   const dotsAll = all.map(raw);
-  const xs = curve.map(p => p[0]).concat(
+  const xs = dotsAll.map(p => p[0]).concat(
     laidD.map(l => l.box.x0), laidD.map(l => l.box.x1),
-    laidM.map(l => l.box.x0), laidM.map(l => l.box.x1), dotsAll.map(p => p[0]));
-  const ys = curve.map(p => p[1]).concat(
+    laidM.map(l => l.box.x0), laidM.map(l => l.box.x1));
+  const ys = dotsAll.map(p => p[1]).concat(
     laidD.map(l => l.box.y0), laidD.map(l => l.box.y1),
-    laidM.map(l => l.box.y0), laidM.map(l => l.box.y1), dotsAll.map(p => p[1]));
-  const PAD = 16, BOTTOM = 56;
+    laidM.map(l => l.box.y0), laidM.map(l => l.box.y1));
+  const PAD = 26, BOTTOM = 56;
   const minX = Math.min(...xs) - PAD, maxX = Math.max(...xs) + PAD;
   const minY = Math.min(...ys) - PAD, maxY = Math.max(...ys) + PAD;
   const W = Math.round(maxX - minX), H = Math.round(maxY - minY), H2 = H + BOTTOM;
   const sx = v => +(v - minX).toFixed(1), sy = v => +(v - minY).toFixed(1);
 
-  const pt = p => sx(p[0]) + "," + sy(p[1]);
-  const areaFill = "M" + loop.map(pt).join("L") + "Z";
-  // tah pokračuje kousek za začátek, aby se čára přes sebe přetáhla jako u ruční kresby
-  const areaLine = "M" + loop.concat(loop.slice(0, Math.round(loop.length * 0.07))).map(pt).join("L");
   const dots = all.map(t => {
     const [x, y] = raw(t);
     const served = GEO_SERVED.indexOf(t) >= 0;
@@ -1223,7 +1129,7 @@ function geoMap() {
       ? '        <circle class="mp-home-halo" cx="' + sx(x) + '" cy="' + sy(y) + '" r="9"/>\n        <circle class="mp-home-dot" cx="' + sx(x) + '" cy="' + sy(y) + '" r="4"/>'
       : '        <circle class="' + (served ? "mp-dot" : "mp-dot-far") + '" cx="' + sx(x) + '" cy="' + sy(y) + '" r="' + (served ? 2.9 : 2.3) + '"/>';
   }).join("\n");
-  const textsOf = (laid, cls) => laid.map(l =>
+  const textsOf = laid => laid.map(l =>
     '          <text class="' + (l.home ? "mp-label-home" : l.served ? "mp-label" : "mp-label-far") + '" x="' + (sx(l.x) + l.dx) + '" y="' + (sy(l.y) + l.dy) + '" text-anchor="' + l.anchor + '">' + l.t[0] + "</text>").join("\n");
 
   // ručně psaná poznámka se zahnutou šipkou k sídlu
@@ -1246,9 +1152,7 @@ function geoMap() {
 
   return '<svg class="mp" viewBox="0 0 ' + W + " " + H2 + '" role="img" aria-labelledby="mapT mapD">\n' +
 '        <title id="mapT">Kde Duo alarm pracuje</title>\n' +
-'        <desc id="mapD">Sídlo v Hradci Králové, běžná působnost Královéhradecký a Liberecký kraj.</desc>\n' +
-'        <path class="mp-area" d="' + areaFill + '"/>' + "\n" +
-'        <path class="mp-outline" d="' + areaLine + '" pathLength="1"/>\n' + dots + "\n" +
+'        <desc id="mapD">Sídlo v Hradci Králové, běžná působnost Královéhradecký a Liberecký kraj.</desc>\n' + dots + "\n" +
 '        <g class="mp-labels-d">\n' + textsOf(laidD) + "\n        </g>\n" +
 '        <g class="mp-labels-m">\n' + textsOf(laidM) + "\n        </g>\n" +
 '        <g class="mp-note">\n' +
