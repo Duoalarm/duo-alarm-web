@@ -3,6 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const ROOT = __dirname;
+// verze CSS/JS v odkazech – po každém sestavení si prohlížeče stáhnou čerstvé soubory
+const ASSET_VER = Date.now().toString(36);
 
 /* ---------------- Icons (Lucide-style, inline SVG) ---------------- */
 const I = {
@@ -173,7 +175,7 @@ function head(base, title, desc, opts) {
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Caveat:wght@600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Caveat:wght@600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Caveat:wght@600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="${base}css/styles.css">${opts.extraHead || ""}
+<link rel="stylesheet" href="${base}css/styles.css?v=${ASSET_VER}">${opts.extraHead || ""}
 ${opts.noSchema ? "" : LOCAL_BUSINESS_SCHEMA}
 <!-- Google Tag Manager -->
 <script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});</script>
@@ -304,7 +306,7 @@ function footer(base) {
     </div>
   </div>
 </footer>
-<script src="${base}js/main.js" defer></script>
+<script src="${base}js/main.js?v=${ASSET_VER}" defer></script>
 </body>
 </html>`;
 }
@@ -316,7 +318,7 @@ function page(base, title, desc, body, opts) {
 
 /* ---------------- Reusable blocks ---------------- */
 /* Zaškrtávátko „chci rovnou termín“ – po odeslání formuláře otevře rezervační kalendář (js/rezervace.js). */
-const RZ_OPT = `<label class="rz-opt"><input type="checkbox" name="rezervace" value="1" data-rezervace-opt><span><b>Chci si rovnou vybrat termín návštěvy technika</b><small>Po odeslání vám ukážeme volné termíny v kalendáři. První konzultace i doprava jsou zdarma.</small></span></label>`;
+const RZ_OPT = `<label class="rz-opt"><input type="checkbox" name="rezervace" value="1" data-rezervace-opt><span class="rz-opt-text"><span class="rz-opt-title">Chci si rovnou vybrat termín návštěvy technika</span><span class="rz-opt-sub">Po odeslání vám ukážeme volné termíny v kalendáři. První konzultace i doprava jsou zdarma.</span></span></label>`;
 
 function contactForm(base, withSubject) {
   const subj = withSubject ? `

@@ -46,6 +46,7 @@ function blocksFor(startsMs, travelMin) { const T = (travelMin + CFG.bufferMin) 
 // ===== pomocné =====
 function inServiceArea(regions) { const s = String(regions || "").toLowerCase(); return CFG.serviceRegions.some((r) => s.includes(r.toLowerCase())); }
 const OUT_OF_AREA = `Na tuto adresu bohužel nejezdíme – rezervace online je jen pro Královéhradecký a Liberecký kraj. Zavolejte nám prosím na ${CFG.firm.phone}, domluvíme se individuálně.`;
+const NO_NUMBER = "Doplňte prosím číslo popisné – podle samotné ulice nebo obce nevíme, kam přesně přijet (např. Husova 125, Jičín).";
 function corsOrigin(origin) { return CFG.allowedOrigins.includes(origin) ? origin : CFG.allowedOrigins[0]; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function clean(s, max) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, max); }

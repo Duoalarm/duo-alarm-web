@@ -3,6 +3,10 @@
 if (!inServiceArea(input.regions)) {
   return { ok: false, cors: corsOrigin(input.origin), status: 422, body: JSON.stringify({ ok: false, code: "out_of_area", error: OUT_OF_AREA }) };
 }
+// adresa musí být konkrétní dům (typ regional.address z geokódování Mapy.com), ne jen ulice/obec
+if (input.geotype && input.geotype !== "regional.address") {
+  return { ok: false, cors: corsOrigin(input.origin), status: 422, body: JSON.stringify({ ok: false, code: "no_house_number", error: NO_NUMBER }) };
+}
 const now = Date.now();
 const travel = travelMinutes(input.duration);
 const km = Math.round((+input.distance || 0) / 100) / 10;

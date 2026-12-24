@@ -46,6 +46,7 @@ function blocksFor(startsMs, travelMin) { const T = (travelMin + CFG.bufferMin) 
 // ===== pomocné =====
 function inServiceArea(regions) { const s = String(regions || "").toLowerCase(); return CFG.serviceRegions.some((r) => s.includes(r.toLowerCase())); }
 const OUT_OF_AREA = `Na tuto adresu bohužel nejezdíme – rezervace online je jen pro Královéhradecký a Liberecký kraj. Zavolejte nám prosím na ${CFG.firm.phone}, domluvíme se individuálně.`;
+const NO_NUMBER = "Doplňte prosím číslo popisné – podle samotné ulice nebo obce nevíme, kam přesně přijet (např. Husova 125, Jičín).";
 function corsOrigin(origin) { return CFG.allowedOrigins.includes(origin) ? origin : CFG.allowedOrigins[0]; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function clean(s, max) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, max); }
@@ -59,6 +60,10 @@ function gcalLink(o) { const q = { action: "TEMPLATE", text: o.text, dates: `${g
    input: busy (výstup Free/Busy), duration (sekundy z Mapy.com routingu), origin, address, place, regions (názvy z regionalStructure oddělené |) */
 if (!inServiceArea(input.regions)) {
   return { cors: corsOrigin(input.origin), status: 422, busyCount: 0, body: JSON.stringify({ ok: false, code: "out_of_area", place: String(input.place || "").replace(/^[,\s]+|[,\s]+$/g, ""), error: OUT_OF_AREA }) };
+}
+// adresa musí být konkrétní dům (typ regional.address z geokódování Mapy.com), ne jen ulice/obec
+if (input.geotype && input.geotype !== "regional.address") {
+  return { cors: corsOrigin(input.origin), status: 422, busyCount: 0, body: JSON.stringify({ ok: false, code: "no_house_number", place: String(input.place || "").replace(/^[,\s]+|[,\s]+$/g, ""), error: NO_NUMBER }) };
 }
 const now = Date.now();
 const travel = travelMinutes(input.duration);

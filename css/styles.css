@@ -808,7 +808,8 @@ body.menu-open .mobile-menu { transform: translateX(0); visibility: visible; }
 }
 
 /* zaškrtávátko „chci rovnou termín“ ve formulářích */
-.rz-opt { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.75rem 0.9rem; border: 1px dashed rgba(245, 183, 0, 0.55); border-radius: var(--radius-sm, 10px); background: rgba(245, 183, 0, 0.06); cursor: pointer; }
-.rz-opt input { margin-top: 0.2rem; accent-color: var(--gold); width: 18px; height: 18px; flex: none; }
-.rz-opt b { color: var(--text); }
-.rz-opt small { display: block; color: var(--muted); font-size: 0.82rem; margin-top: 0.15rem; }
+.rz-opt { display: flex !important; gap: 0.7rem; align-items: flex-start; padding: 0.8rem 0.95rem; border: 1px dashed rgba(245, 183, 0, 0.55); border-radius: var(--radius-sm, 10px); background: rgba(245, 183, 0, 0.06); cursor: pointer; text-align: left; }
+.rz-opt input { margin: 0.15rem 0 0; accent-color: var(--gold); width: 20px; height: 20px; flex: 0 0 20px; }
+.rz-opt .rz-opt-text { display: block !important; flex: 1 1 auto; min-width: 0; visibility: visible; opacity: 1; }
+.rz-opt .rz-opt-title { display: block !important; color: #f4f6f9; font-family: var(--font-head); font-weight: 700; font-size: 0.95rem; line-height: 1.35; }
+.rz-opt .rz-opt-sub { display: block !important; color: #aab4c0; font-size: 0.82rem; line-height: 1.45; margin-top: 0.2rem; }

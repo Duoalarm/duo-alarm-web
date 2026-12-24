@@ -256,7 +256,7 @@
   Widget.prototype.viewAddress = function () {
     var self = this, st = this.state, id = this.uid + "-addr";
     var input = h("input", { id: id, name: "address", type: "text", required: true, autocomplete: "street-address",
-      placeholder: "např. Gočárova třída 1620, Hradec Králové", value: st.address, minlength: "5", "data-autofocus": true });
+      placeholder: "ulice a číslo popisné, obec – např. Gočárova třída 1620, Hradec Králové", value: st.address, minlength: "5", "data-autofocus": true });
     var btn = h("button", { class: "btn btn-gold rz-primary", type: "submit", disabled: st.busy },
       [st.busy ? h("span", { class: "rz-spinner", "aria-hidden": "true" }) : null, st.busy ? "Hledám volné termíny…" : "Zobrazit volné termíny"]);
     var field = h("div", { class: "field rz-field-addr" }, [h("label", { for: id, html: 'Adresa místa zakázky <span class="req">*</span>' }), input]);
@@ -264,7 +264,8 @@
       e.preventDefault();
       if (form.__suggestPick && form.__suggestPick()) return; // Enter vybral položku z našeptávače
       var v = input.value.replace(/\s+/g, " ").trim();
-      if (v.length < 5) { self.set({ address: v, error: "Napište prosím celou adresu – ulici, číslo a obec." }); return; }
+      if (v.length < 5) { self.set({ address: v, error: "Napište prosím celou adresu – ulici, číslo popisné a obec." }); return; }
+      if (!/\d/.test(v)) { self.set({ address: v, error: "Doplňte prosím číslo popisné – bez něj nevíme, kam přesně přijet (např. Husova 125, Jičín)." }); return; }
       self.loadSlots(v);
     } }, [
       h("h3", { class: "rz-title", text: "Kam za vámi pojedeme?" }),
