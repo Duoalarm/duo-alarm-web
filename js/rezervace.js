@@ -482,10 +482,10 @@
 
   /* ---------- otevření v okně (z formulářů na webu) ----------
      window.DuoRezervace.open({ prefill: {name, email, phone, note, gdpr}, onClose: fn })
-     onClose(booked) – zavolá se po zavření okna; booked = true, když rezervace proběhla. */
+     onClose(booked, result) – zavolá se po zavření okna; booked = true a result = odpověď serveru, když rezervace proběhla. */
   function openModal(o) {
     o = o || {};
-    var booked = false, prevFocus = document.activeElement;
+    var booked = false, bookedRes = null, prevFocus = document.activeElement;
     var host = h("div", { class: "rz" });
     var closeBtn = h("button", { class: "rz-modal-close", type: "button", "aria-label": "Zavřít rezervaci", html: "&times;" });
     var dialog = h("div", { class: "rz-modal-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Rezervace termínu návštěvy" }, [
@@ -499,7 +499,7 @@
       overlay.remove();
       document.documentElement.classList.remove("rz-modal-open");
       if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (e) {}
-      if (o.onClose) o.onClose(booked);
+      if (o.onClose) o.onClose(booked, bookedRes);
     }
     function onKey(e) { if (e.key === "Escape" && !w.state.busy) close(); }
     closeBtn.addEventListener("click", function () { if (!w.state.busy) close(); });
@@ -507,7 +507,7 @@
     document.addEventListener("keydown", onKey);
     document.documentElement.classList.add("rz-modal-open");
     document.body.appendChild(overlay);
-    var w = new Widget(host, { prefill: o.prefill, onBooked: function () { booked = true; }, onFinish: close, finishLabel: o.finishLabel || "Zavřít" });
+    var w = new Widget(host, { prefill: o.prefill, onBooked: function (r) { booked = true; bookedRes = r; }, onFinish: close, finishLabel: o.finishLabel || "Zavřít" });
     w._focusNext = true; w.render();
     return { close: close, widget: w };
   }

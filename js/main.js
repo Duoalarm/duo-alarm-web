@@ -241,17 +241,39 @@
       if (btn) { btn.disabled = true; btn.textContent = "Odesílám…"; }
 
       var thanks = form.getAttribute("data-thanks") || "dekujeme";
-      var posts = WEBHOOKS.map(function (url) {
-        return fetch(url, { method: "POST", mode: "no-cors", body: data });
-      });
       var wantsTerm = form.elements.rezervace && form.elements.rezervace.checked;
-      Promise.allSettled(posts).then(function () {
-        if (!wantsTerm) { window.location.href = thanks; return; }
-        // poptávka je odeslaná; teď kalendář s předvyplněnými údaji, po zavření stránka s poděkováním
+      var post = function (url, body) {
+        return fetch(url, { method: "POST", mode: "no-cors", body: body, keepalive: true });
+      };
+      if (!wantsTerm) {
+        Promise.allSettled(WEBHOOKS.map(function (url) { return post(url, data); }))
+          .then(function () { window.location.href = thanks; });
+        return;
+      }
+      // S rezervací: poptávka se do tabulky uloží hned, ale e-mail (potvrzení + notifikace)
+      // odejde až po výběru termínu – aby v něm termín byl. Zavře-li zákazník stránku dřív,
+      // e-mail odejde bez termínu.
+      var mailSent = false;
+      var sendMail = function (res) {
+        if (mailSent) return Promise.resolve();
+        mailSent = true;
+        window.removeEventListener("pagehide", onHide);
+        if (res && res.ok) {
+          data.append("termin", (res.visits || []).join("; "));
+          data.append("termin_adresa", res.address || "");
+          if (/^https:\/\/calendar\.google\.com\//.test(res.calendarUrl || "")) data.append("termin_kalendar", res.calendarUrl);
+        }
+        return post(WEBHOOKS[1], data).catch(function () {});
+      };
+      var onHide = function () { sendMail(null); };
+      window.addEventListener("pagehide", onHide);
+      post(WEBHOOKS[0], data).catch(function () {}).then(function () {
         if (btn) { btn.disabled = false; btn.textContent = "Odesláno ✓"; }
         var note = [get("predmet"), get("zprava")].filter(Boolean).join(" – ");
         window.duoOpenRezervace({ name: get("jmeno"), email: get("email"), phone: get("tel"), note: note, gdpr: true },
-          function () { window.location.href = thanks; });
+          function (booked, res) {
+            sendMail(booked ? res : null).then(function () { window.location.href = thanks; });
+          });
       });
     });
   });

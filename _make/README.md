@@ -7,7 +7,7 @@ Web (GitHub Pages)                      Make (organizace Duo alarm, eu1)
 ┌──────────────────────┐   GET          ┌──────────────────────────────────────────────┐
 │ 1. adresa            │ ─────────────▶ │ Rezervace · volné sloty                      │
 │ 2. týdenní kalendář  │ ◀───────────── │ webhook → Mapy.com geokód → trasa →           │
-│    (výběr 1 slotu)   │   JSON sloty   │ Free/Busy (firemní kalendář) → Code → JSON    │
+│    (výběr 1 slotu)   │   JSON sloty   │ Free/Busy (firemní+osobní)  → Code → JSON    │
 │ 3. kontakt + GDPR    │   POST         ├──────────────────────────────────────────────┤
 │ 4. potvrzení         │ ─────────────▶ │ Rezervace · vytvoření                         │
 └──────────────────────┘ ◀───────────── │ webhook → kontrola → geokód → trasa → Free/Busy│
@@ -36,7 +36,7 @@ Složka `_make/` se na GitHub Pages nepublikuje (Jekyll ignoruje složky začín
 | Rezervace · volné sloty | 9248568 | `https://hook.eu1.make.com/gdk0bwezsiquspzra9blv1qaqpyurqdt` |
 | Rezervace · vytvoření | 9248618 | `https://hook.eu1.make.com/1way5mnta2dbue3umfb7f1wonsnf37l4` |
 
-Kalendář: **hlavní (primární) kalendář účtu info@duoalarm.cz** – v modulech je jako ID kalendáře `primary`. Z něj se čte obsazenost a do něj se zapisují rezervace. Dřívější samostatný kalendář „Rezervace“ (`c_8e34c3b4…@group.calendar.google.com`) se už nepoužívá a jde smazat.
+Kalendář: **hlavní (primární) kalendář účtu info@duoalarm.cz** – v modulech je jako ID kalendáře `primary`. Do něj se zapisují rezervace. Obsazenost se čte z něj **a navíc z osobního kalendáře `elektro.janlinka@gmail.com`** (2. položka v modulech Free/Busy 9248568:4 a 9248618:7). Osobní kalendář musí být nasdílený s info@duoalarm.cz aspoň jako „Zobrazit jen volno/obsazenost“ – jinak Google vrací `notFound` a jeho akce se tiše ignorují. Dřívější samostatný kalendář „Rezervace“ (`c_8e34c3b4…@group.calendar.google.com`) se už nepoužívá a jde smazat.
 
 Připojení v Make: Google Kalendář (info@duoalarm.cz, id 14060523), Gmail (info@duoalarm.cz, id 14061096), HTTP API klíč „Mapy.com 2“ (id 14061028).
 
