@@ -206,13 +206,53 @@
     return rzLoading;
   }
   // otevře kalendář s předvyplněnými údaji; onClose(booked) po zavření (nebo hned, když se nepodaří načíst)
-  window.duoOpenRezervace = function (prefill, onClose) {
+  window.duoOpenRezervace = function (prefill, onClose, opts) {
     return loadRezervace().then(function () {
-      window.DuoRezervace.open({ prefill: prefill, onClose: onClose });
+      window.DuoRezervace.open(Object.assign({ prefill: prefill, onClose: onClose }, opts || {}));
     }).catch(function () { if (onClose) onClose(false); });
   };
+  // Zaškrtnutí „chci rovnou termín“ hned otevře okno s kalendářem (předvyplní, co už je ve formuláři).
+  // Po rezervaci zůstane zaškrtnuté a ukáže termín; zavře-li zákazník okno bez rezervace, odškrtne se.
   document.querySelectorAll("[data-rezervace-opt]").forEach(function (cb) {
-    cb.addEventListener("change", function () { if (cb.checked) loadRezervace().catch(function () {}); }); // přednačtení
+    var label = cb.closest(".rz-opt");
+    var scope = cb.form || cb.closest(".wiz-step, section") || document;
+    var val = function (names) {
+      for (var i = 0; i < names.length; i++) {
+        var el = scope.querySelector('[name="' + names[i] + '"], #' + names[i]);
+        if (el && el.value && el.value.trim()) return el.value.trim();
+      }
+      return "";
+    };
+    var fill = function (names, v) {
+      if (!v) return;
+      for (var i = 0; i < names.length; i++) {
+        var el = scope.querySelector('[name="' + names[i] + '"], #' + names[i]);
+        if (el) { if (!el.value.trim()) el.value = v; return; }
+      }
+    };
+    var showBooked = function (res) {
+      if (!label) return;
+      var title = label.querySelector(".rz-opt-title"), sub = label.querySelector(".rz-opt-sub");
+      label.classList.add("is-booked");
+      if (title) title.textContent = "Termín návštěvy je rezervovaný ✓";
+      if (sub) sub.textContent = (res.visits || []).join("; ") + (res.address ? " · " + res.address : "") + ". Potvrzení jsme poslali e-mailem.";
+    };
+    cb.addEventListener("change", function () {
+      if (cb.__rzRes) { cb.checked = true; return; } // rezervace už proběhla – nejde ji tu „odškrtnout“
+      if (!cb.checked) return;
+      var note = [val(["predmet"]), val(["zprava", "cPoznamka"])].filter(Boolean).join(" – ");
+      window.duoOpenRezervace(
+        { name: val(["jmeno", "cJmeno"]), email: val(["email", "cEmail"]), phone: val(["tel", "cTel"]), note: note },
+        function (booked, res) {
+          if (!booked || !res) { cb.checked = false; return; }
+          cb.__rzRes = res;
+          var c = res.contact || {};
+          fill(["jmeno", "cJmeno"], c.name); fill(["email", "cEmail"], c.email); fill(["tel", "cTel"], c.phone);
+          showBooked(res);
+        },
+        { kicker: "Vyberte si termín návštěvy technika – první konzultace i doprava jsou zdarma.", finishLabel: "Zpět k formuláři" }
+      );
+    });
   });
 
   document.querySelectorAll("form[data-thanks]").forEach(function (form) {
@@ -241,40 +281,19 @@
       if (btn) { btn.disabled = true; btn.textContent = "Odesílám…"; }
 
       var thanks = form.getAttribute("data-thanks") || "dekujeme";
-      var wantsTerm = form.elements.rezervace && form.elements.rezervace.checked;
+      // termín, který si zákazník už vybral v okně po zaškrtnutí „chci rovnou termín“
+      var rzCb = form.querySelector("[data-rezervace-opt]");
+      var res = rzCb && rzCb.__rzRes;
+      if (res && res.ok) {
+        data.append("termin", (res.visits || []).join("; "));
+        data.append("termin_adresa", res.address || "");
+        if (/^https:\/\/calendar\.google\.com\//.test(res.calendarUrl || "")) data.append("termin_kalendar", res.calendarUrl);
+      }
       var post = function (url, body) {
         return fetch(url, { method: "POST", mode: "no-cors", body: body, keepalive: true });
       };
-      if (!wantsTerm) {
-        Promise.allSettled(WEBHOOKS.map(function (url) { return post(url, data); }))
-          .then(function () { window.location.href = thanks; });
-        return;
-      }
-      // S rezervací: poptávka se do tabulky uloží hned, ale e-mail (potvrzení + notifikace)
-      // odejde až po výběru termínu – aby v něm termín byl. Zavře-li zákazník stránku dřív,
-      // e-mail odejde bez termínu.
-      var mailSent = false;
-      var sendMail = function (res) {
-        if (mailSent) return Promise.resolve();
-        mailSent = true;
-        window.removeEventListener("pagehide", onHide);
-        if (res && res.ok) {
-          data.append("termin", (res.visits || []).join("; "));
-          data.append("termin_adresa", res.address || "");
-          if (/^https:\/\/calendar\.google\.com\//.test(res.calendarUrl || "")) data.append("termin_kalendar", res.calendarUrl);
-        }
-        return post(WEBHOOKS[1], data).catch(function () {});
-      };
-      var onHide = function () { sendMail(null); };
-      window.addEventListener("pagehide", onHide);
-      post(WEBHOOKS[0], data).catch(function () {}).then(function () {
-        if (btn) { btn.disabled = false; btn.textContent = "Odesláno ✓"; }
-        var note = [get("predmet"), get("zprava")].filter(Boolean).join(" – ");
-        window.duoOpenRezervace({ name: get("jmeno"), email: get("email"), phone: get("tel"), note: note, gdpr: true },
-          function (booked, res) {
-            sendMail(booked ? res : null).then(function () { window.location.href = thanks; });
-          });
-      });
+      Promise.allSettled(WEBHOOKS.map(function (url) { return post(url, data); }))
+        .then(function () { window.location.href = thanks; });
     });
   });
 

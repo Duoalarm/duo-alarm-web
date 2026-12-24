@@ -447,7 +447,7 @@
       slots: JSON.stringify(st.selected.slice().sort(function (a, b) { return a - b; }).map(function (s) { return new Date(s).toISOString(); })),
       website: data.website || "", gdpr: data.gdpr ? "1" : ""
     }).then(function (res) {
-      if (res.ok) { cacheDrop("rz-slots:" + st.address.toLowerCase()); self.go(4, { busy: false, result: res }); if (self.opts.onBooked) self.opts.onBooked(res); return; }
+      if (res.ok) { res.contact = { name: data.name, email: data.email, phone: data.phone, note: data.note }; cacheDrop("rz-slots:" + st.address.toLowerCase()); self.go(4, { busy: false, result: res }); if (self.opts.onBooked) self.opts.onBooked(res); return; }
       if (res.code === "slot_taken") {
         // někdo byl rychlejší – načteme sloty znovu a necháme vybrat jiný termín
         cacheDrop("rz-slots:" + st.address.toLowerCase());

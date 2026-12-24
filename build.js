@@ -2536,7 +2536,12 @@ pages.push({
         jmeno: document.getElementById("cJmeno").value.trim(),
         email: document.getElementById("cEmail").value.trim(),
         telefon: document.getElementById("cTel").value.trim(),
-        poznamka: document.getElementById("cPoznamka").value.trim(),
+        poznamka: (function(){
+          var p = document.getElementById("cPoznamka").value.trim();
+          var rzb = document.getElementById("cRezervace");
+          var t = rzb && rzb.__rzRes ? "Rezervovaný termín návštěvy: " + (rzb.__rzRes.visits || []).join("; ") + (rzb.__rzRes.address ? " – " + rzb.__rzRes.address : "") : "";
+          return [p, t].filter(Boolean).join("\n");
+        })(),
       },
       objekt: { typ: OBJ_LABELS[groupVal("objTyp")], prostredi: groupVal("prostredi") },
       kamery: state.cameras.map(function(c){
@@ -2577,11 +2582,6 @@ pages.push({
     fetch(MAKE_WEBHOOK_URL, { method: "POST", mode: "no-cors", body: data })
       .then(function(){
         showThanks();
-        var rz = document.getElementById("cRezervace");
-        if (rz && rz.checked && window.duoOpenRezervace) {
-          window.duoOpenRezervace({ name: payload.kontakt.jmeno, email: payload.kontakt.email, phone: payload.kontakt.telefon,
-            note: ("Návrh z CCTV návrháře: " + n + " kamer. " + payload.kontakt.poznamka).trim(), gdpr: true });
-        }
       })
       .catch(function(){ showErr(5, "Něco se nepovedlo a návrh se nepodařilo odeslat. Zkuste to prosím znovu, nebo nám rovnou zavolejte na +420 775 687 877."); })
       .finally(function(){ btn.disabled = false; btn.textContent = "Odeslat návrh"; });
