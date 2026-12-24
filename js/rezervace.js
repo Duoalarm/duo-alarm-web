@@ -418,7 +418,7 @@
       field("note", "Poznámka pro technika", "textarea", false, { placeholder: "Co potřebujete? Např. alarm do rodinného domu, kamery, zásuvky…" }),
       h("label", { class: "consent", for: gdprId }, [
         h("input", { id: gdprId, type: "checkbox", name: "gdpr", required: true, checked: v.gdpr ? true : null }),
-        h("span", { html: 'Souhlasím se <a href="' + (CFG.gdprUrl || "gdpr") + '" target="_blank" rel="noopener">zpracováním osobních údajů</a> pro vyřízení rezervace. <span class="req">*</span>' })
+        h("span", { class: "rz-consent-text", html: 'Souhlasím se <a href="' + (CFG.gdprUrl || "gdpr") + '" target="_blank" rel="noopener">zpracováním osobních údajů</a> pro vyřízení rezervace. <span class="req">*</span>' })
       ]),
       this.alert(),
       submit

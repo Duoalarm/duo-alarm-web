@@ -113,3 +113,8 @@ html.rz-modal-open { overflow: hidden; }
 .rz-modal-close:hover, .rz-modal-close:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
 .rz-modal-kicker { margin: 0 3.2rem 1rem 0; color: var(--gold); font-weight: 600; font-size: 0.95rem; }
 
+
+/* text souhlasu – explicitně viditelný (v některých Chromech se text v labelu nezobrazoval) */
+.rz .consent { display: flex !important; gap: 0.7rem; align-items: flex-start; }
+.rz .consent .rz-consent-text { display: block !important; flex: 1 1 auto; min-width: 0; visibility: visible; opacity: 1; color: #aab4c0; font-size: 0.86rem; line-height: 1.5; }
+.rz .consent .rz-consent-text a { color: var(--gold, #f5b700); text-decoration: underline; }

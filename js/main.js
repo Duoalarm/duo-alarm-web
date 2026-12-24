@@ -191,16 +191,18 @@
     if (window.DuoRezervace) return Promise.resolve();
     if (rzLoading) return rzLoading;
     var css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = SITE_BASE + "css/rezervace.css";
+    var ver = (mainSrc.match(/[?&]v=([\w-]+)/) || [])[1];
+    var q = ver ? "?v=" + ver : "";
+    css.rel = "stylesheet"; css.href = SITE_BASE + "css/rezervace.css" + q;
     document.head.appendChild(css);
     var loadJs = function (src) {
       return new Promise(function (ok, fail) {
         var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
       });
     };
-    rzLoading = loadJs(SITE_BASE + "js/rezervace-config.js").then(function () {
+    rzLoading = loadJs(SITE_BASE + "js/rezervace-config.js" + q).then(function () {
       if (window.DUO_REZERVACE) window.DUO_REZERVACE.gdprUrl = SITE_BASE + "gdpr";
-      return loadJs(SITE_BASE + "js/rezervace.js");
+      return loadJs(SITE_BASE + "js/rezervace.js" + q);
     });
     rzLoading.catch(function () { rzLoading = null; });
     return rzLoading;
@@ -249,6 +251,8 @@
           var c = res.contact || {};
           fill(["jmeno", "cJmeno"], c.name); fill(["email", "cEmail"], c.email); fill(["tel", "cTel"], c.phone);
           showBooked(res);
+          // s rezervovaným termínem už nevyžadujeme výběr služby ani zprávu – poptávka jde odeslat hned
+          ["predmet", "zprava"].forEach(function (n) { var el = scope.querySelector('[name="' + n + '"]'); if (el) el.required = false; });
         },
         { kicker: "Vyberte si termín návštěvy technika – první konzultace i doprava jsou zdarma.", finishLabel: "Zpět k formuláři" }
       );
@@ -285,6 +289,7 @@
       var rzCb = form.querySelector("[data-rezervace-opt]");
       var res = rzCb && rzCb.__rzRes;
       if (res && res.ok) {
+        if (!get("predmet")) data.set("predmet", "Rezervace termínu návštěvy technika");
         data.append("termin", (res.visits || []).join("; "));
         data.append("termin_adresa", res.address || "");
         if (/^https:\/\/calendar\.google\.com\//.test(res.calendarUrl || "")) data.append("termin_kalendar", res.calendarUrl);
