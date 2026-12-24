@@ -131,6 +131,9 @@ const LOGO = `<svg class="logo-svg" viewBox="0 0 212 103" role="img" aria-label=
 </svg>`;
 
 const PROJECTS = [
+  { slug: "zabezpeceni-rodinneho-domu-ajax-hradec-kralove", year: "2026", cat: "Zabezpečení", catIcon: "radio", title: "Zabezpečení rodinného domu", loc: "Hradec Králové", thumb: "rea-hk2-1.jpg",
+    lead: "Kompletní instalace zabezpečovacího systému Ajax v rodinném domě v Hradci Králové. Ústřednu HUB jsme umístili do půdního prostoru, dům hlídají pohybová PIR čidla, kouřové hlásiče a magnetický kontakt na dveřích. Systém majitel ovládá dotykovou klávesnicí u vstupu i z mobilní aplikace Ajax odkudkoliv.",
+    gallery: ["rea-hk2-1.jpg", "rea-hk2-2.jpg", "rea-hk2-3.jpg", "rea-hk2-4.jpg", "rea-hk2-5.jpg"] },
   { slug: "zabezpeceni-rodinneho-domu-ajax-hradec", year: "2026", cat: "Zabezpečení", catIcon: "radio", title: "Zabezpečení rodinného domu", loc: "Hradec Králové", thumb: "rea-hk-4.webp",
     lead: "Instalace bezdrátového zabezpečovacího systému Ajax v rodinném domě v Hradci Králové. Součástí realizace byla pohybová čidla, detektory tříštění skla, siréna, chytrá zásuvka a detektor úniku vody. Díky mobilní aplikaci má majitel přehled o své nemovitosti odkudkoliv na světě.",
     gallery: ["rea-hk-4.webp", "rea-hk-1.jpg", "rea-hk-2.jpg", "rea-hk-3.jpg", "rea-hk-6.jpg", "rea-hk-7.jpg", "rea-hk-socket.webp"] },
