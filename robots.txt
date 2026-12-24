@@ -3,5 +3,6 @@ Allow: /
 Disallow: /dekujeme.html
 Disallow: /dekujeme
 Disallow: /404.html
+Disallow: /rezervace-test
 
 Sitemap: https://www.duoalarm.cz/sitemap.xml

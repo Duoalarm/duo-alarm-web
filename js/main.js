@@ -183,6 +183,38 @@
     "https://hook.eu1.make.com/e9pudvqzs61cgefqiob8kwjditwnd15z", // zápis do Google Sheets
     "https://hook.eu1.make.com/ti79ao0bu97x7tu8tosscd1xh6oqdm3s"  // potvrzení + notifikace
   ];
+  /* ---- Rezervace termínu: kalendář se načte až když ho zákazník chce (zaškrtávátko ve formuláři) ---- */
+  var mainSrc = (document.querySelector('script[src*="js/main.js"]') || {}).src || "";
+  var SITE_BASE = mainSrc.replace(/js\/main\.js.*$/, "");
+  var rzLoading = null;
+  function loadRezervace() {
+    if (window.DuoRezervace) return Promise.resolve();
+    if (rzLoading) return rzLoading;
+    var css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = SITE_BASE + "css/rezervace.css";
+    document.head.appendChild(css);
+    var loadJs = function (src) {
+      return new Promise(function (ok, fail) {
+        var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s);
+      });
+    };
+    rzLoading = loadJs(SITE_BASE + "js/rezervace-config.js").then(function () {
+      if (window.DUO_REZERVACE) window.DUO_REZERVACE.gdprUrl = SITE_BASE + "gdpr";
+      return loadJs(SITE_BASE + "js/rezervace.js");
+    });
+    rzLoading.catch(function () { rzLoading = null; });
+    return rzLoading;
+  }
+  // otevře kalendář s předvyplněnými údaji; onClose(booked) po zavření (nebo hned, když se nepodaří načíst)
+  window.duoOpenRezervace = function (prefill, onClose) {
+    return loadRezervace().then(function () {
+      window.DuoRezervace.open({ prefill: prefill, onClose: onClose });
+    }).catch(function () { if (onClose) onClose(false); });
+  };
+  document.querySelectorAll("[data-rezervace-opt]").forEach(function (cb) {
+    cb.addEventListener("change", function () { if (cb.checked) loadRezervace().catch(function () {}); }); // přednačtení
+  });
+
   document.querySelectorAll("form[data-thanks]").forEach(function (form) {
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -212,7 +244,15 @@
       var posts = WEBHOOKS.map(function (url) {
         return fetch(url, { method: "POST", mode: "no-cors", body: data });
       });
-      Promise.allSettled(posts).then(function () { window.location.href = thanks; });
+      var wantsTerm = form.elements.rezervace && form.elements.rezervace.checked;
+      Promise.allSettled(posts).then(function () {
+        if (!wantsTerm) { window.location.href = thanks; return; }
+        // poptávka je odeslaná; teď kalendář s předvyplněnými údaji, po zavření stránka s poděkováním
+        if (btn) { btn.disabled = false; btn.textContent = "Odesláno ✓"; }
+        var note = [get("predmet"), get("zprava")].filter(Boolean).join(" – ");
+        window.duoOpenRezervace({ name: get("jmeno"), email: get("email"), phone: get("tel"), note: note, gdpr: true },
+          function () { window.location.href = thanks; });
+      });
     });
   });
 

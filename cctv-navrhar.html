@@ -374,6 +374,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
         <div class="field"><label for="cPoznamka">Poznámka</label><textarea id="cPoznamka" rows="3" placeholder="Cokoliv dalšího, co bychom měli vědět…"></textarea></div>
         <input type="text" id="cWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0">
+        <label class="rz-opt"><input type="checkbox" name="rezervace" value="1" id="cRezervace" data-rezervace-opt><span><b>Chci si rovnou vybrat termín návštěvy technika</b><small>Po odeslání vám ukážeme volné termíny v kalendáři. První konzultace i doprava jsou zdarma.</small></span></label>
         <label class="consent"><input type="checkbox" id="cGdpr"> Souhlasím se zpracováním osobních údajů dle <a href="gdpr">zásad zpracování</a>. <span class="req">*</span></label>
         <p class="wiz-err" data-err="5"></p>
       </div>
@@ -925,7 +926,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     data.append("cas_odeslani", cas);
 
     fetch(MAKE_WEBHOOK_URL, { method: "POST", mode: "no-cors", body: data })
-      .then(function(){ showThanks(); })
+      .then(function(){
+        showThanks();
+        var rz = document.getElementById("cRezervace");
+        if (rz && rz.checked && window.duoOpenRezervace) {
+          window.duoOpenRezervace({ name: payload.kontakt.jmeno, email: payload.kontakt.email, phone: payload.kontakt.telefon,
+            note: ("Návrh z CCTV návrháře: " + n + " kamer. " + payload.kontakt.poznamka).trim(), gdpr: true });
+        }
+      })
       .catch(function(){ showErr(5, "Něco se nepovedlo a návrh se nepodařilo odeslat. Zkuste to prosím znovu, nebo nám rovnou zavolejte na +420 775 687 877."); })
       .finally(function(){ btn.disabled = false; btn.textContent = "Odeslat návrh"; });
   }

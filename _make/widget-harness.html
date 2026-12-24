@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- Lokální testovací stránka widgetu (jen pro vývoj, na GitHub Pages se složka _make nepublikuje).
+     Otevři přes `node server.js` → http://localhost:8077/_make/widget-harness.html
+     ?mock=1 zapne ukázkový režim bez Make. -->
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rezervace – vývojový test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="../css/rezervace.css">
+</head><body>
+<main><section class="section section--tight"><div class="container" style="max-width:920px;padding-top:2rem">
+<div data-rezervace></div>
+</div></section></main>
+<script src="../js/rezervace-config.js"></script>
+<script>
+  window.DUO_REZERVACE.gdprUrl = "../gdpr";
+  if (/[?&]mock=1/.test(location.search)) { window.DUO_REZERVACE.slotsUrl = ""; window.DUO_REZERVACE.bookUrl = ""; }
+  // ?suggestmock=1 – vyzkoušení našeptávače bez klíče: odpovědi Mapy.com Suggest jsou vymyšlené
+  if (/[?&]suggestmock=1/.test(location.search)) {
+    window.DUO_REZERVACE.suggestKey = "mock";
+    document.addEventListener("DOMContentLoaded", function () { var b = document.createElement("p"); b.textContent = "TESTOVACÍ REŽIM: návrhy adres jsou vymyšlené (vždy stejných 5 adres). Skutečné návrhy z Mapy.com se ukážou po vložení suggestKey do js/rezervace-config.js a otevření stránky bez ?suggestmock=1."; b.style.cssText = "background:#f5b700;color:#0a0e14;padding:.6rem 1rem;border-radius:8px;font-weight:600;margin-bottom:1rem"; var c = document.querySelector("[data-rezervace]"); c.parentNode.insertBefore(b, c); });
+    var KHK = [{ name: "Hradec Králové", type: "regional.municipality" }, { name: "okres Hradec Králové", type: "regional.region" }, { name: "Královéhradecký kraj", type: "regional.region" }];
+    var SAMPLE = [
+      { name: "Gočárova třída 1620/30", type: "regional.address", location: "Hradec Králové - Pražské Předměstí, Česko", regionalStructure: KHK },
+      { name: "Gočárova třída", type: "regional.street", location: "Hradec Králové, Česko", regionalStructure: KHK },
+      { name: "Gočárova 12", type: "regional.address", location: "Liberec, Česko", regionalStructure: [{ name: "Liberecký kraj", type: "regional.region" }] },
+      { name: "Gočárova 5", type: "regional.address", location: "Praha, Česko", regionalStructure: [{ name: "kraj Hlavní město Praha", type: "regional.region" }] },
+      { name: "Gočárova 3", type: "regional.address", location: "Pardubice, Česko", regionalStructure: [{ name: "Pardubický kraj", type: "regional.region" }] }
+    ];
+    var realFetch = window.fetch.bind(window);
+    window.fetch = function (url, opts) {
+      if (String(url).indexOf("api.mapy.com/v1/suggest") > -1) {
+        var q = decodeURIComponent((String(url).match(/query=([^&]*)/) || [])[1] || "").toLowerCase();
+        var items = /praha/.test(q) ? SAMPLE.slice(3, 4) : SAMPLE;
+        return Promise.resolve(new Response(JSON.stringify({ items: items }), { headers: { "Content-Type": "application/json" } }));
+      }
+      return realFetch(url, opts);
+    };
+  }
+</script>
+<script src="../js/rezervace.js" defer></script>
+</body></html>

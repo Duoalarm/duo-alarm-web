@@ -173,7 +173,7 @@ function head(base, title, desc, opts) {
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Caveat:wght@600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Caveat:wght@600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Caveat:wght@600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="${base}css/styles.css">
+<link rel="stylesheet" href="${base}css/styles.css">${opts.extraHead || ""}
 ${opts.noSchema ? "" : LOCAL_BUSINESS_SCHEMA}
 <!-- Google Tag Manager -->
 <script>window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});</script>
@@ -315,6 +315,9 @@ function page(base, title, desc, body, opts) {
 }
 
 /* ---------------- Reusable blocks ---------------- */
+/* Zaškrtávátko „chci rovnou termín“ – po odeslání formuláře otevře rezervační kalendář (js/rezervace.js). */
+const RZ_OPT = `<label class="rz-opt"><input type="checkbox" name="rezervace" value="1" data-rezervace-opt><span><b>Chci si rovnou vybrat termín návštěvy technika</b><small>Po odeslání vám ukážeme volné termíny v kalendáři. První konzultace i doprava jsou zdarma.</small></span></label>`;
+
 function contactForm(base, withSubject) {
   const subj = withSubject ? `
     <div class="field">
@@ -336,6 +339,7 @@ function contactForm(base, withSubject) {
       ${subj}
     </div>
     <div class="field"><label for="zprava">Vaše zpráva</label><textarea id="zprava" name="zprava" placeholder="Napište nám, co potřebujete…"></textarea></div>
+    ${RZ_OPT}
     <label class="consent"><input type="checkbox" required> Odesláním formuláře souhlasím se <a href="${base}gdpr">zpracováním osobních údajů</a>.</label>
     <button type="submit" class="btn btn-gold">Odeslat poptávku ${I.arrow}</button>
     <p class="form-success" hidden>Otevíráme váš e-mailový klient s předvyplněnou zprávou. Děkujeme!</p>
@@ -368,6 +372,7 @@ function goldBand(base, heading, text) {
             <div class="field"><label for="qemail">E-mail <span class="req">*</span></label><input id="qemail" name="email" type="email" autocomplete="email" required></div>
             <div class="field"><label for="qtel">Telefon <span class="req">*</span></label><input id="qtel" name="tel" type="tel" inputmode="tel" autocomplete="tel" pattern="[0-9+ ]{9,}" title="Zadejte platné telefonní číslo" required></div>
             <div class="field"><label for="qzprava">Co potřebujete?</label><input id="qzprava" name="zprava" type="text" placeholder="Stručně…"></div>
+            ${RZ_OPT}
             <button type="submit" class="btn btn-gold btn-block">Odeslat ${I.arrow}</button>
             <p class="form-success" hidden>Otevíráme e-mailový klient. Děkujeme!</p>
           </form>
@@ -1488,6 +1493,25 @@ pages.push({
 </section>`, { noindex: true, noSchema: true })
 });
 
+/* ---------- REZERVACE – testovací stránka (noindex, mimo sitemap) ----------
+   Widget se vkládá jako <div data-rezervace></div> + 3 soubory (viz README-rezervace.md).
+   Až bude otestovaný, přidá se do formulářů na webu. */
+pages.push({
+  out: "rezervace-test.html",
+  html: page("", "Rezervace termínu (test) | Duo alarm",
+    "Rezervace návštěvy technika Duo alarm – testovací verze.",
+    pageHero("", [{label:"Domů", href:"./"},{label:"Rezervace"}], "Rezervujte si návštěvu technika",
+      "Zadejte adresu, vyberte volný termín a vyplňte kontakt. Potvrzení vám přijde e-mailem.") +
+`<section class="section section--tight">
+  <div class="container" style="max-width:920px">
+    <div data-rezervace></div>
+  </div>
+</section>
+<script src="js/rezervace-config.js"></script>
+<script src="js/rezervace.js" defer></script>`,
+    { noindex: true, noSchema: true, extraHead: '\n<link rel="stylesheet" href="css/rezervace.css">' })
+});
+
 /* ---------- 404 (noindex) ---------- */
 pages.push({
   out: "404.html",
@@ -1997,6 +2021,7 @@ pages.push({
         </div>
         <div class="field"><label for="cPoznamka">Poznámka</label><textarea id="cPoznamka" rows="3" placeholder="Cokoliv dalšího, co bychom měli vědět…"></textarea></div>
         <input type="text" id="cWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0">
+        ${RZ_OPT.replace('data-rezervace-opt', 'id="cRezervace" data-rezervace-opt')}
         <label class="consent"><input type="checkbox" id="cGdpr"> Souhlasím se zpracováním osobních údajů dle <a href="gdpr">zásad zpracování</a>. <span class="req">*</span></label>
         <p class="wiz-err" data-err="5"></p>
       </div>
@@ -2548,7 +2573,14 @@ pages.push({
     data.append("cas_odeslani", cas);
 
     fetch(MAKE_WEBHOOK_URL, { method: "POST", mode: "no-cors", body: data })
-      .then(function(){ showThanks(); })
+      .then(function(){
+        showThanks();
+        var rz = document.getElementById("cRezervace");
+        if (rz && rz.checked && window.duoOpenRezervace) {
+          window.duoOpenRezervace({ name: payload.kontakt.jmeno, email: payload.kontakt.email, phone: payload.kontakt.telefon,
+            note: ("Návrh z CCTV návrháře: " + n + " kamer. " + payload.kontakt.poznamka).trim(), gdpr: true });
+        }
+      })
       .catch(function(){ showErr(5, "Něco se nepovedlo a návrh se nepodařilo odeslat. Zkuste to prosím znovu, nebo nám rovnou zavolejte na +420 775 687 877."); })
       .finally(function(){ btn.disabled = false; btn.textContent = "Odeslat návrh"; });
   }
@@ -2602,7 +2634,7 @@ SERVICES.forEach(s => {
 
 /* ---------------- SEO: sitemap.xml & robots.txt ---------------- */
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
-const SITEMAP_EXCLUDE = new Set(["dekujeme.html", "404.html", "gdpr.html"]);
+const SITEMAP_EXCLUDE = new Set(["dekujeme.html", "404.html", "gdpr.html", "rezervace-test.html"]);
 const sitemapEntries = pages
   .filter(p => !SITEMAP_EXCLUDE.has(p.out))
   .map(p => {
@@ -2626,6 +2658,7 @@ Allow: /
 Disallow: /dekujeme.html
 Disallow: /dekujeme
 Disallow: /404.html
+Disallow: /rezervace-test
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `;

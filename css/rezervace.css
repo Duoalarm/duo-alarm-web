@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Rezervační widget – navazuje na tokeny z styles.css (--gold, --surface…)
+   ========================================================================== */
+.rz { --rz-gap: clamp(1rem, 3vw, 1.5rem); display: grid; gap: var(--rz-gap); color: var(--text); }
+.rz .hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+
+/* kroky */
+.rz-steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; counter-reset: rz; }
+.rz-step { display: flex; align-items: center; gap: 0.55rem; padding-bottom: 0.7rem; border-bottom: 2px solid var(--border); color: var(--muted); font-family: var(--font-head); font-size: 0.82rem; font-weight: 600; min-width: 0; }
+.rz-step-num { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); font-size: 0.78rem; }
+.rz-step-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rz-step.is-current { color: var(--text); border-color: var(--gold); }
+.rz-step.is-current .rz-step-num { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.rz-step.is-done { color: var(--text-2); border-color: var(--gold-deep); }
+.rz-step.is-done .rz-step-num { background: transparent; border-color: var(--gold-deep); color: var(--gold); }
+@media (max-width: 520px) { .rz-step:not(.is-current) .rz-step-label { display: none; } .rz-steps { grid-template-columns: auto auto auto auto; justify-content: space-between; } .rz-step { border-bottom: 0; padding-bottom: 0; } }
+
+/* panel */
+.rz-panel { display: grid; gap: 1.1rem; background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius-lg); padding: clamp(1.25rem, 4vw, 2.2rem); }
+.rz-title { font-size: clamp(1.25rem, 2.6vw, 1.55rem); }
+.rz-lead { color: var(--text-2); font-size: 0.97rem; }
+.rz-lead b { color: var(--text); }
+.rz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.rz-head .rz-lead { margin-top: 0.4rem; }
+.rz-link { background: none; border: 0; padding: 0.2rem 0; color: var(--gold); font: inherit; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.rz-link:hover { color: var(--gold-bright); }
+.rz-primary { justify-self: start; min-height: 52px; }
+.rz-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+@media (max-width: 600px) { .rz-primary { justify-self: stretch; justify-content: center; } .rz-head { flex-direction: column; gap: 0.4rem; } }
+
+.rz-spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(21, 19, 11, 0.3); border-top-color: var(--on-gold); animation: rz-spin 0.8s linear infinite; }
+@keyframes rz-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rz-spinner { animation-duration: 2.4s; } }
+
+.rz-alert { border: 1px solid rgba(255, 107, 87, 0.45); background: rgba(255, 107, 87, 0.08); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: grid; gap: 0.3rem; }
+.rz-alert p { color: #ffb4a8; font-size: 0.93rem; }
+.rz-alert .rz-alert-help { color: var(--text-2); font-size: 0.85rem; }
+.rz-alert a, .rz-empty a, .rz-note a { color: var(--gold); }
+
+/* týdenní kalendář */
+.rz-weeknav { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.rz-weeklabel { font-family: var(--font-head); font-weight: 700; font-size: 1rem; text-align: center; }
+.rz-navbtn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-2); color: var(--text); font-size: 1.15rem; cursor: pointer; transition: border-color var(--t), color var(--t); }
+.rz-navbtn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.rz-navbtn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.rz-week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6rem; }
+.rz-day { background: var(--bg-2); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 0.7rem 0.5rem; display: grid; align-content: start; gap: 0.6rem; min-width: 0; }
+.rz-dayhead { display: grid; justify-items: center; gap: 0.1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-soft); }
+.rz-dow { font-family: var(--font-head); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+.rz-date { font-size: 0.9rem; color: var(--text-2); }
+.rz-times { display: grid; gap: 0.4rem; }
+.rz-slot { min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform var(--t-fast); }
+.rz-slot:hover:not(:disabled) { border-color: var(--gold); }
+.rz-slot.is-on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.rz-slot:disabled { opacity: 0.35; cursor: not-allowed; }
+.rz-slot:active:not(:disabled) { transform: scale(0.97); }
+.rz-none { display: block; text-align: center; color: var(--muted); font-size: 0.85rem; padding: 0.6rem 0; }
+.rz-day.is-empty { opacity: 0.6; }
+
+/* mobil: dny pod sebou, časy vedle sebe */
+@media (max-width: 760px) {
+  .rz-week { grid-template-columns: 1fr; gap: 0.5rem; }
+  .rz-day { grid-template-columns: 64px 1fr; align-items: center; padding: 0.6rem 0.7rem; }
+  .rz-dayhead { border-bottom: 0; border-right: 1px solid var(--border-soft); padding: 0 0.6rem 0 0; }
+  .rz-times { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  .rz-none { text-align: left; padding: 0; }
+}
+
+.rz-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.rz-count { width: 100%; font-size: 0.92rem; color: var(--text-2); }
+.rz-count b { color: var(--gold); }
+.rz-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.35rem 0.35rem 0.8rem; border-radius: 999px; background: var(--gold-glow); border: 1px solid rgba(245, 183, 0, 0.45); font-size: 0.88rem; font-weight: 600; }
+.rz-chip-x { width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--text); font-size: 1.1rem; cursor: pointer; }
+.rz-chip-x:hover { background: rgba(245, 183, 0, 0.25); }
+.rz-actions { display: flex; }
+.rz-empty { background: var(--bg-2); border-radius: var(--radius-sm); padding: 1rem; display: grid; gap: 0.4rem; }
+
+/* kontakt */
+.rz-summary { background: var(--bg-2); border: 1px solid var(--border-soft); border-left: 3px solid var(--gold); border-radius: var(--radius-sm); padding: 0.9rem 1rem; display: grid; gap: 0.35rem; justify-items: start; }
+.rz-summary-title { font-family: var(--font-head); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+.rz-summary ul { list-style: none; padding: 0; display: grid; gap: 0.2rem; }
+.rz-summary li { color: var(--text); font-weight: 600; }
+.rz-summary-addr { color: var(--text-2); font-size: 0.92rem; }
+
+/* hotovo */
+.rz-done { justify-items: center; text-align: center; }
+.rz-done-icon { color: var(--gold); }
+.rz-done-list { list-style: none; padding: 0; display: grid; gap: 0.35rem; }
+.rz-done-list li { font-weight: 600; color: var(--text); }
+.rz-note { color: var(--muted); font-size: 0.9rem; }
+.rz-done:focus { outline: none; }
+
+/* ---------- našeptávač adres ---------- */
+.rz-field-addr { position: relative; }
+.rz-suggest { position: absolute; left: 0; right: 0; top: 100%; margin-top: 6px; z-index: 30; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); overflow: hidden; }
+.rz-suggest[hidden] { display: none; }
+.rz-suggest-list { list-style: none; margin: 0; padding: 4px; max-height: 300px; overflow-y: auto; }
+.rz-suggest-item { display: grid; gap: 2px; padding: 0.6rem 0.75rem; border-radius: 8px; cursor: pointer; }
+.rz-suggest-item.is-active { background: var(--surface-3); box-shadow: inset 3px 0 0 var(--gold); }
+.rz-suggest-name { color: var(--text); font-weight: 600; font-size: 0.95rem; }
+.rz-suggest-loc { color: var(--muted); font-size: 0.82rem; }
+.rz-suggest-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.5rem 0.85rem; border-top: 1px solid var(--border-soft); font-size: 0.78rem; }
+.rz-suggest-out { color: #ffb4a8; }
+.rz-suggest-brand { color: var(--muted); text-decoration: none; margin-left: auto; }
+.rz-suggest-brand:hover { color: var(--gold); }
+
+/* ---------- okno rezervace (otevírá se z formulářů) ---------- */
+html.rz-modal-open { overflow: hidden; }
+.rz-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(5, 8, 12, 0.78); backdrop-filter: blur(4px); display: flex; align-items: flex-start; justify-content: center; padding: clamp(0.5rem, 3vw, 2.5rem) 0.75rem; overflow-y: auto; }
+.rz-modal-dialog { position: relative; width: 100%; max-width: 920px; background: var(--bg, #0a0e14); border: 1px solid var(--border); border-radius: var(--radius, 16px); padding: clamp(1rem, 3vw, 1.75rem); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+.rz-modal-close { position: absolute; top: 0.6rem; right: 0.6rem; width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.rz-modal-close:hover, .rz-modal-close:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
+.rz-modal-kicker { margin: 0 3.2rem 1rem 0; color: var(--gold); font-weight: 600; font-size: 0.95rem; }
+
