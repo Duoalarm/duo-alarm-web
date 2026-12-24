@@ -6,7 +6,7 @@ if (!inServiceArea(input.regions)) {
 const now = Date.now();
 const travel = travelMinutes(input.duration);
 const km = Math.round((+input.distance || 0) / 100) / 10;
-const busy = busyList(input.busy);
+const busy = busyList(input.busy).concat(allDayBusy(input.allday1, input.allday2));
 const free = new Set(freeSlots(busy, travel, now));
 const starts = parseSlots(input.slots);
 const cors = corsOrigin(input.origin);

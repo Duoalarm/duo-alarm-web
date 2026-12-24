@@ -5,7 +5,7 @@ if (!inServiceArea(input.regions)) {
 }
 const now = Date.now();
 const travel = travelMinutes(input.duration);
-const busy = busyList(input.busy);
+const busy = busyList(input.busy).concat(allDayBusy(input.allday1, input.allday2));
 const slots = freeSlots(busy, travel, now);
 const win = bookingWindow(now);
 return {

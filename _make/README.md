@@ -36,7 +36,9 @@ Složka `_make/` se na GitHub Pages nepublikuje (Jekyll ignoruje složky začín
 | Rezervace · volné sloty | 9248568 | `https://hook.eu1.make.com/gdk0bwezsiquspzra9blv1qaqpyurqdt` |
 | Rezervace · vytvoření | 9248618 | `https://hook.eu1.make.com/1way5mnta2dbue3umfb7f1wonsnf37l4` |
 
-Kalendář: **hlavní (primární) kalendář účtu info@duoalarm.cz** – v modulech je jako ID kalendáře `primary`. Do něj se zapisují rezervace. Obsazenost se čte z něj **a navíc z osobního kalendáře `elektro.janlinka@gmail.com`** (2. položka v modulech Free/Busy 9248568:4 a 9248618:7). Osobní kalendář musí být nasdílený s info@duoalarm.cz aspoň jako „Zobrazit jen volno/obsazenost“ – jinak Google vrací `notFound` a jeho akce se tiše ignorují. Dřívější samostatný kalendář „Rezervace“ (`c_8e34c3b4…@group.calendar.google.com`) se už nepoužívá a jde smazat.
+Kalendář: **hlavní (primární) kalendář účtu info@duoalarm.cz** – v modulech je jako ID kalendáře `primary`. Do něj se zapisují rezervace. Obsazenost se čte z něj **a navíc z osobního kalendáře `elektro.janlinka@gmail.com`** (2. položka v modulech Free/Busy 9248568:4 a 9248618:7). Osobní kalendář je nasdílený s info@duoalarm.cz jako **„Zobrazit podrobnosti akcí“** (jen čtení) – „jen volno/obsazenost“ nestačí, protože pak nejde číst seznam akcí (Google vrací `404/notFound`).
+
+**Celodenní akce blokují celý den.** Google je zakládá jako „Volno“, takže je Free/Busy nevrací. Oba scénáře proto navíc čtou seznam akcí přes *Google Calendar → Make an API call* (`GET /v3/calendars/primary/events` a `/v3/calendars/elektro.janlinka@gmail.com/events`, moduly 9248568:27/29 a 9248618:43/45) a kód (`allDayBusy` v `core.js`) vyřadí každý den s celodenní akcí. Když čtení selže, chybový handler *Resume* nechá scénář běžet jen s Free/Busy. Dřívější samostatný kalendář „Rezervace“ (`c_8e34c3b4…@group.calendar.google.com`) se už nepoužívá a jde smazat.
 
 Připojení v Make: Google Kalendář (info@duoalarm.cz, id 14060523), Gmail (info@duoalarm.cz, id 14061096), HTTP API klíč „Mapy.com 2“ (id 14061028).
 
