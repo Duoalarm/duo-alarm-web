@@ -242,6 +242,17 @@
     cb.addEventListener("change", function () {
       if (cb.__rzRes) { cb.checked = true; return; } // rezervace už proběhla – nejde ji tu „odškrtnout“
       if (!cb.checked) return;
+      // k rezervaci se jde až s vybranou službou
+      var svc = scope.querySelector('[name="predmet"][required]');
+      if (svc && !svc.value) {
+        cb.checked = false;
+        svc.setCustomValidity("Nejdřív prosím vyberte službu, o kterou máte zájem.");
+        svc.reportValidity();
+        svc.focus();
+        var clear = function () { svc.setCustomValidity(""); svc.removeEventListener("change", clear); };
+        svc.addEventListener("change", clear);
+        return;
+      }
       var note = [val(["predmet"]), val(["zprava", "cPoznamka"])].filter(Boolean).join(" – ");
       window.duoOpenRezervace(
         { name: val(["jmeno", "cJmeno"]), email: val(["email", "cEmail"]), phone: val(["tel", "cTel"]), note: note },
@@ -251,8 +262,6 @@
           var c = res.contact || {};
           fill(["jmeno", "cJmeno"], c.name); fill(["email", "cEmail"], c.email); fill(["tel", "cTel"], c.phone);
           showBooked(res);
-          // s rezervovaným termínem už nevyžadujeme výběr služby ani zprávu – poptávka jde odeslat hned
-          ["predmet", "zprava"].forEach(function (n) { var el = scope.querySelector('[name="' + n + '"]'); if (el) el.required = false; });
         },
         { kicker: "Vyberte si termín návštěvy technika – první konzultace i doprava jsou zdarma.", finishLabel: "Zpět k formuláři" }
       );
@@ -289,7 +298,6 @@
       var rzCb = form.querySelector("[data-rezervace-opt]");
       var res = rzCb && rzCb.__rzRes;
       if (res && res.ok) {
-        if (!get("predmet")) data.set("predmet", "Rezervace termínu návštěvy technika");
         data.append("termin", (res.visits || []).join("; "));
         data.append("termin_adresa", res.address || "");
         if (/^https:\/\/calendar\.google\.com\//.test(res.calendarUrl || "")) data.append("termin_kalendar", res.calendarUrl);
