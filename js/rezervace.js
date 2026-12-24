@@ -303,8 +303,7 @@
     wrap.appendChild(h("div", { class: "rz-head" }, [
       h("div", null, [
         h("h3", { class: "rz-title", text: PICK === 1 ? "Vyberte termín" : "Vyberte " + PICK + " časové sloty" }),
-        h("p", { class: "rz-lead", html: "Jeden slot = " + (data.slotMinutes || 60) + " minut práce. Dojezd na adresu <b>" + escapeHtml(st.address) + "</b> je zhruba <b>" + data.travelMinutes + " min</b>." +
-          (data.place ? '<br><span class="rz-place">Našli jsme: ' + escapeHtml(data.place) + " – pokud to nesedí, upřesněte adresu (obec, PSČ).</span>" : "") })
+        data.place ? h("p", { class: "rz-lead", html: '<span class="rz-place">Našli jsme: ' + escapeHtml(data.place) + " – pokud to nesedí, upřesněte adresu (obec, PSČ).</span>" }) : null
       ]),
       h("button", { class: "rz-link", type: "button", text: "Změnit adresu", onclick: function () { self.go(1); } })
     ]));
