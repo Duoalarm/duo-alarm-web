@@ -891,8 +891,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           var p = document.getElementById("cPoznamka").value.trim();
           var rzb = document.getElementById("cRezervace");
           var t = rzb && rzb.__rzRes ? "Rezervovaný termín návštěvy: " + (rzb.__rzRes.visits || []).join("; ") + (rzb.__rzRes.address ? " – " + rzb.__rzRes.address : "") : "";
-          return [p, t].filter(Boolean).join("
-");
+          return [p, t].filter(Boolean).join(" | ");
         })(),
       },
       objekt: { typ: OBJ_LABELS[groupVal("objTyp")], prostredi: groupVal("prostredi") },

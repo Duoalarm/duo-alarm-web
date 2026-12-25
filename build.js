@@ -2543,7 +2543,7 @@ pages.push({
           var p = document.getElementById("cPoznamka").value.trim();
           var rzb = document.getElementById("cRezervace");
           var t = rzb && rzb.__rzRes ? "Rezervovaný termín návštěvy: " + (rzb.__rzRes.visits || []).join("; ") + (rzb.__rzRes.address ? " – " + rzb.__rzRes.address : "") : "";
-          return [p, t].filter(Boolean).join("\n");
+          return [p, t].filter(Boolean).join(" | ");
         })(),
       },
       objekt: { typ: OBJ_LABELS[groupVal("objTyp")], prostredi: groupVal("prostredi") },
