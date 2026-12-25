@@ -1645,7 +1645,7 @@ pages.push({
           <li>Komprese H.265 (a H.265+) výrazně šetří místo.</li>
           <li>Nahrávání jen na pohyb sníží potřebu úložiště.</li>
         </ul>
-        <a class="btn btn-gold btn-block" href="cctv-navrhar">Dokončit v CCTV návrháři ${I.arrow}</a>
+        <a class="btn btn-gold btn-block" href="kamerove-systemy#poptavka">Nezávazně poptat kamerový systém ${I.arrow}</a>
         <p class="calc-note">Jde o orientační odhad. Skutečná potřeba se může lišit podle scény, nastavení rekordéru a typu komprese. Rádi vám pomůžeme s přesným výběrem.</p>
       </aside>
     </div>
