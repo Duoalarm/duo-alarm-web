@@ -2026,7 +2026,6 @@ pages.push({
         </div>
         <div class="field"><label for="cPoznamka">Poznámka</label><textarea id="cPoznamka" rows="3" placeholder="Cokoliv dalšího, co bychom měli vědět…"></textarea></div>
         <input type="text" id="cWebsite" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0">
-        ${RZ_OPT.replace('data-rezervace-opt', 'id="cRezervace" data-rezervace-opt')}
         <label class="consent"><input type="checkbox" id="cGdpr"> Souhlasím se zpracováním osobních údajů dle <a href="gdpr">zásad zpracování</a>. <span class="req">*</span></label>
         <p class="wiz-err" data-err="5"></p>
       </div>
@@ -2539,12 +2538,7 @@ pages.push({
         jmeno: document.getElementById("cJmeno").value.trim(),
         email: document.getElementById("cEmail").value.trim(),
         telefon: document.getElementById("cTel").value.trim(),
-        poznamka: (function(){
-          var p = document.getElementById("cPoznamka").value.trim();
-          var rzb = document.getElementById("cRezervace");
-          var t = rzb && rzb.__rzRes ? "Rezervovaný termín návštěvy: " + (rzb.__rzRes.visits || []).join("; ") + (rzb.__rzRes.address ? " – " + rzb.__rzRes.address : "") : "";
-          return [p, t].filter(Boolean).join(" | ");
-        })(),
+        poznamka: document.getElementById("cPoznamka").value.trim(),
       },
       objekt: { typ: OBJ_LABELS[groupVal("objTyp")], prostredi: groupVal("prostredi") },
       kamery: state.cameras.map(function(c){
