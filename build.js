@@ -1987,6 +1987,7 @@ pages.push({
           </div>
           <button type="button" class="btn btn-gold" id="camAddBtn">Přidat kameru ${I.arrow}</button>
           <button type="button" class="btn btn-ghost" id="camCancelBtn" style="display:none">Zrušit úpravu</button>
+          <p id="camAddedMsg" role="status" style="margin:0.9rem 0 0;color:var(--gold);font-weight:600;overflow-wrap:anywhere"></p>
         </div>
         <p class="wiz-err" data-err="2"></p>
       </div>
@@ -2336,6 +2337,7 @@ pages.push({
     var btn = e.target.closest("button[data-act]"); if(!btn) return;
     var i = parseInt(btn.getAttribute("data-i"),10);
     var act = btn.getAttribute("data-act");
+    document.getElementById("camAddedMsg").textContent = "";
     if(act === "del"){
       showCamToast("Kamera „" + state.cameras[i].umisteni + "“ byla smazána.");
       state.lastChangedId = -1;
@@ -2416,11 +2418,15 @@ pages.push({
     if(isEdit){ cam._id = state.cameras[state.editIndex]._id; state.cameras[state.editIndex] = cam; }
     else { cam._id = state.camIdSeq++; state.cameras.push(cam); }
     state.lastChangedId = cam._id;
+    // Seznam kamer je nad formulářem, takže se přidáním řádku obsah posune. Tlačítko necháme na stejném místě obrazovky.
+    var addBtn = document.getElementById("camAddBtn");
+    var topBefore = addBtn.getBoundingClientRect().top;
     resetCamForm();
     renderCamList();
     showErr(2, null);
-    scrollToNewCamItem();
-    showCamToast(isEdit ? "Kamera „" + cam.umisteni + "“ byla upravena." : "Kamera „" + cam.umisteni + "“ byla přidána do seznamu.");
+    var nazev = cam.umisteni === "Kamera" ? "Kamera" : "Kamera „" + cam.umisteni + "“";
+    document.getElementById("camAddedMsg").textContent = nazev + (isEdit ? " byla upravena." : " byla přidána do konfigurace.");
+    window.scrollBy({ top: addBtn.getBoundingClientRect().top - topBefore, behavior: "instant" });
   });
 
   function renderSummary(){
